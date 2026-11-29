@@ -752,7 +752,12 @@ class GatewayBusySessionMixin:
             _steer_all_voice = bool(_steer_media_urls) and (
                 len(self._pending_event_audio_paths(event)) == len(_steer_media_urls)
             )
-            if steer_text and (plain_text or _steer_all_voice) and agent_live and hasattr(running_agent, "steer"):
+            # Fork: a document (contact card, PDF, text file) steers as the same path-pointing note
+            # a normal turn prepends, so "email this to me too" + a .vcf joins the running turn.
+            _steer_documents = bool(_steer_media_urls) and not _steer_all_voice and self._steerable_documents(event)
+            if _steer_documents:
+                steer_text = self._busy_document_steer_text(event, steer_text)
+            if steer_text and (plain_text or _steer_all_voice or _steer_documents) and agent_live and hasattr(running_agent, "steer"):
                 steered = self._try_agent_verb(
                     running_agent, "steer", steer_text, session_key, event=event
                 )
@@ -772,6 +777,32 @@ class GatewayBusySessionMixin:
             effective_mode=effective_mode, demoted_for_subagents=demoted_for_subagents,
             demoted_for_compression=demoted_for_compression, steered=steered, redirected=redirected,
         )
+
+    @staticmethod
+    def _steerable_documents(event: MessageEvent) -> bool:
+        """Fork: every attachment is a document or an STT voice note, and at least one is a document.
+        Images keep their own admitted-steer route (``session_busy_images``); audio files and videos
+        still queue."""
+        from gateway.run import (
+            _event_media_is_audio, _event_media_is_image, _event_media_is_stt_input, _event_media_is_video,
+        )
+        media = getattr(event, "media_urls", None) or []
+        documents = 0
+        for i in range(len(media)):
+            if _event_media_is_stt_input(event, i):
+                continue
+            if any(f(event, i) for f in (_event_media_is_image, _event_media_is_audio, _event_media_is_video)):
+                return False
+            documents += 1
+        return documents > 0
+
+    def _busy_document_steer_text(self, event: MessageEvent, text: str) -> str:
+        """Fork: the steer text for a document follow-up: the attachment's cached file moved into the
+        routed profile (as preprocessing would) and its normal-turn context note before *text*."""
+        from gateway.run_inbound_media import rehome_inbound_media
+        with self._profile_scope_for_source(event.source):
+            rehome_inbound_media(event)
+        return self._prepend_inbound_document_notes(event, text).strip()
 
     @staticmethod
     def _demote_interrupt(session_key: str, why: str) -> str:
