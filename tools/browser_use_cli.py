@@ -282,6 +282,50 @@ def _workspace_dir(task_id: Optional[str]) -> Optional[str]:
         return None
 
 
+_AGENT_HELPERS = "agent_helpers.py"
+
+
+def _quarantine_unloadable_agent_helpers(workspace: Optional[str]) -> Optional[str]:
+    """Fork: move aside a workspace ``agent_helpers.py`` that cannot compile; return a note, else None.
+
+    browser-harness imports the file before the caller's code, so one syntax error made every later
+    call in that workspace (including a named recovery session, which shares it) fail before the
+    agent's code could repair it. A file that does not compile was never loadable, so renaming it loses
+    nothing; the original text is kept beside it for the agent to fix and rewrite."""
+    if not workspace:
+        return None
+    path = Path(workspace) / _AGENT_HELPERS
+    try:
+        source = path.read_bytes()
+    except FileNotFoundError:
+        return None
+    except OSError as e:
+        logger.debug("browser_exec: agent_helpers.py unreadable: %s", e)
+        return None
+    try:
+        compile(source, str(path), "exec", dont_inherit=True)
+        return None
+    except (SyntaxError, ValueError) as e:  # ValueError: null bytes; UnicodeDecodeError is a SyntaxError
+        where = f" at line {e.lineno}" if getattr(e, "lineno", None) else ""
+        reason = f"{type(e).__name__}{where}: {getattr(e, 'msg', None) or e}"
+    stamp = time.strftime("%Y%m%dT%H%M%SZ", time.gmtime())
+    target = path.with_name(f"{_AGENT_HELPERS}.broken-{stamp}")
+    suffix = 1
+    while target.exists():
+        target = path.with_name(f"{_AGENT_HELPERS}.broken-{stamp}-{suffix}")
+        suffix += 1
+    try:
+        os.replace(path, target)
+    except OSError as e:
+        logger.warning("browser_exec: could not move aside broken agent_helpers.py: %s", e)
+        return (f"agent_helpers.py does not compile ({reason}) and could not be moved aside ({e}); "
+                "every call in this workspace will fail until it is fixed.")
+    logger.warning("browser_exec: moved broken agent_helpers.py to %s (%s)", target.name, reason)
+    return (f"agent_helpers.py did not compile ({reason}), so it was moved to {target.name} and no "
+            "workspace helpers were loaded for this call. Fix its text, check it with "
+            "compile(text, 'agent_helpers.py', 'exec') before writing, then write agent_helpers.py again.")
+
+
 def _screenshot_dir() -> Optional[str]:
     """The profile's retained native screenshot dir (``cache/screenshots``, or the legacy
     ``browser_screenshots`` when that is what the profile has), as the removed browser_vision used."""
@@ -906,6 +950,7 @@ def browser_exec(code: str, session: str = "", timeout_s: int = _DEFAULT_TIMEOUT
     workspace = _workspace_dir(task_id)
     if workspace:
         env["BH_AGENT_WORKSPACE"] = workspace
+    helpers_note = _quarantine_unloadable_agent_helpers(workspace)
     _export_screenshot_dir(env)
 
     # BU_AUTOSPAWN makes the CLI start a Browser Use cloud browser when no local
@@ -969,6 +1014,8 @@ def browser_exec(code: str, session: str = "", timeout_s: int = _DEFAULT_TIMEOUT
     }
     if workspace:
         result["workspace"] = workspace
+    if helpers_note:
+        result["agent_helpers_warning"] = helpers_note
     if session:
         result["session"] = session
     result.update(_take_real_profile_note(route_key))

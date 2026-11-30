@@ -1143,3 +1143,57 @@ class TestExecHybridPrivateUrlRouting:
         assert daemons == [want for _, want in steps]
         assert self.cloud_keys == ["t"]
         assert self.local_keys == ["t::local", "t::local"]
+
+
+class TestBrokenAgentHelpers:
+    """Fork: a workspace agent_helpers.py that cannot compile is moved aside before the CLI runs, so
+    the harness's automatic helper import cannot block every later call (including recovery code)."""
+
+    def _workspace(self, tmp_path, monkeypatch):
+        ws = tmp_path / "ws"
+        ws.mkdir()
+        monkeypatch.setenv("BH_AGENT_WORKSPACE", str(ws))
+        return ws
+
+    def test_syntax_error_is_moved_aside_and_reported(self, tmp_path, monkeypatch):
+        ws = self._workspace(tmp_path, monkeypatch)
+        broken = "def f():\n js('document.querySelector('[name=\"x\"]').click()')\n"
+        (ws / "agent_helpers.py").write_text(broken)
+        cli = _fake_cli(tmp_path, 'cat > /dev/null\nls "$BH_AGENT_WORKSPACE"\n')
+        monkeypatch.setattr(bu_cli, "_find_cli", lambda: [cli])
+        result = json.loads(bu_cli.browser_exec("print(1)"))
+        assert result["success"] is True
+        moved = [p for p in ws.iterdir() if p.name.startswith("agent_helpers.py.broken-")]
+        assert len(moved) == 1 and moved[0].read_text() == broken
+        assert not (ws / "agent_helpers.py").exists()
+        assert "agent_helpers.py\n" not in result["output"]  # the CLI saw no helper file
+        warning = result["agent_helpers_warning"]
+        assert "line 2" in warning and moved[0].name in warning
+        assert "querySelector" not in warning  # source text is not echoed
+
+    def test_valid_helpers_are_left_alone(self, tmp_path, monkeypatch):
+        ws = self._workspace(tmp_path, monkeypatch)
+        (ws / "agent_helpers.py").write_text("def ok():\n    return 1\n")
+        cli = _fake_cli(tmp_path, "cat > /dev/null\n")
+        monkeypatch.setattr(bu_cli, "_find_cli", lambda: [cli])
+        result = json.loads(bu_cli.browser_exec("print(1)"))
+        assert "agent_helpers_warning" not in result
+        assert sorted(p.name for p in ws.iterdir()) == ["agent_helpers.py"]
+
+    def test_null_bytes_are_quarantined(self, tmp_path):
+        (tmp_path / "agent_helpers.py").write_bytes(b"x = 1\x00\n")
+        note = bu_cli._quarantine_unloadable_agent_helpers(str(tmp_path))
+        assert note and "moved to agent_helpers.py.broken-" in note
+        assert not (tmp_path / "agent_helpers.py").exists()
+
+    def test_repeat_quarantine_never_overwrites_earlier_copy(self, tmp_path, monkeypatch):
+        monkeypatch.setattr(bu_cli.time, "strftime", lambda *a: "20261130T000000Z")
+        for text in ("a = (\n", "b = )\n"):
+            (tmp_path / "agent_helpers.py").write_text(text)
+            assert bu_cli._quarantine_unloadable_agent_helpers(str(tmp_path))
+        kept = sorted(p.read_text() for p in tmp_path.glob("agent_helpers.py*"))
+        assert kept == ["a = (\n", "b = )\n"]
+
+    def test_missing_workspace_or_file_is_a_no_op(self, tmp_path):
+        assert bu_cli._quarantine_unloadable_agent_helpers(None) is None
+        assert bu_cli._quarantine_unloadable_agent_helpers(str(tmp_path)) is None
