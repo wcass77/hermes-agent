@@ -1,4 +1,4 @@
-"""Fork-owned session-routing seam: delegation on the fork SessionDB, loud refusal elsewhere."""
+"""Fork-owned session-routing seam: legacy delegation, v1 storage backend, loud refusal elsewhere."""
 
 from pathlib import Path
 
@@ -51,7 +51,7 @@ def test_delegates_with_full_keyword_shape():
 
 
 class CarriedOnly:
-    """Shape of upstream v0.23.3's compatibility SessionDB: carried methods only."""
+    """An unknown store shape: neither a storage handle, a legacy store nor the compat wrapper."""
 
     def __getattr__(self, name):
         raise AttributeError(name)
@@ -69,7 +69,7 @@ def test_unported_store_refuses_loudly(call):
         call(CarriedOnly())
 
 
-def test_real_fork_sessiondb_round_trip(tmp_path):
+def test_compat_sessiondb_round_trip_uses_v1_backend(tmp_path):
     db = SessionDB(tmp_path / "state.db")
     try:
         db.create_session("zhaan-week-2026-11-16", "discord", session_key="agent:zhaan:discord:group:123",
@@ -85,3 +85,24 @@ def test_real_fork_sessiondb_round_trip(tmp_path):
         assert db.get_session("zhaan-week-2026-11-16")["ended_at"] is not None
     finally:
         db.close()
+
+
+def test_v1_store_handle_round_trip(tmp_path):
+    from persistence.conversation.sessions import NewSession
+    from persistence_assembly import open_persistence, profile_scope
+
+    key = "agent:zhaan:discord:group:456"
+    with open_persistence(profile_scope(home=tmp_path)) as store:
+        store.sessions.create(NewSession(session_id="zhaan-week-2026-12-06", source="discord",
+                                         session_key=key, chat_id="456", chat_type="group"))
+        routing.stamp_peer(store, "zhaan-week-2026-12-06", source="discord", session_key=key,
+                           chat_id="456", chat_type="group", include_compression_ancestors=True,
+                           transport_profile="zhaan")
+        found = routing.find_peer_session(store, source="discord", session_key=key,
+                                          chat_id="456", chat_type="group")
+        assert found and found["id"] == "zhaan-week-2026-12-06" and "started_at" in found
+        assert routing.compression_tip(store, "zhaan-week-2026-12-06") == "zhaan-week-2026-12-06"
+        assert routing.reset_session(store, "zhaan-week-2026-12-06", "weekly_reset") is True
+        assert store.sessions.get("zhaan-week-2026-12-06").ended_at is not None
+        assert routing.find_peer_session(store, source="discord", session_key=key,
+                                         chat_id="456", chat_type="group") is None
