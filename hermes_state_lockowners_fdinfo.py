@@ -9,7 +9,7 @@ from pathlib import Path
 
 
 def _parse_descriptor_locks(text: str, sidecar: str) -> list:
-    from hermes_state_lockowners import parse_proc_locks
+    from persistence.sqlite._state.lockowners import parse_proc_locks
 
     found = []
     for line in text.splitlines():
@@ -47,7 +47,7 @@ def _descriptor_locks(pid: int, fd: str, inodes: dict) -> list:
 
 
 def descriptor_write_locks(base: str, inodes: dict) -> list:
-    from hermes_state_holders import foreign_state_db_holders
+    from persistence.sqlite._state.holders import foreign_state_db_holders
 
     pids = {pid for pid, _ in foreign_state_db_holders(Path(base)) if pid > 0}
     pids.add(os.getpid())

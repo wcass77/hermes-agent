@@ -3,7 +3,7 @@ from unittest.mock import patch
 
 import pytest
 
-from tools.environments.command_env import terminal_command_env
+from terminal_backends.command_env import terminal_command_env
 from tools.environments.docker import DockerEnvironment
 
 

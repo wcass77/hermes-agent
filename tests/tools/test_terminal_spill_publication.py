@@ -81,7 +81,7 @@ def test_capped_capture_is_not_described_as_full_output(tmp_path):
 
 
 def publish(directory, name, data=b"synthetic capture"):
-    from tools.environments.docker_output import _PUBLISH_SCRIPT
+    from terminal_backends.docker_output import _PUBLISH_SCRIPT
     return subprocess.run(
         [sys.executable, "-I", "-c", _PUBLISH_SCRIPT, str(directory), name],
         input=data, capture_output=True, timeout=10, check=False,
