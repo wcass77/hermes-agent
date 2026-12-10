@@ -10,7 +10,7 @@ import socket
 from datetime import date
 from urllib.parse import parse_qsl, unquote, urlsplit
 
-from tools.browser_session_cdp import get_cdp_override_raw
+from browser.session_cdp import get_cdp_override_raw
 
 
 def _canonical_path(path: str) -> str | None:
@@ -60,7 +60,7 @@ def private_url_verdict(url: str) -> bool | None:
     Read on every call through the existing profile-aware config reader; no
     global cache or launch-profile environment policy can leak across profiles.
     """
-    from tools.browser_session_cloud import browser_cfg
+    from browser.session_cloud import browser_cfg
     rule = browser_cfg("private_url_exceptions", {}, lambda v: v)
     if not isinstance(rule, dict) or not rule.get("host"):
         return None

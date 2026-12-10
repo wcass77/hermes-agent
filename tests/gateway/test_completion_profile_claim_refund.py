@@ -23,7 +23,7 @@ async def seed_route(runtime):
 
 
 def seed_event(key, owner, ident):
-    from tools import async_delegation as ad
+    from agent.subagents import background as ad
     evt = dict(type='async_delegation', delegation_id=ident, session_key=key,
                parent_session_id=owner, dispatched_at=1, status='completed', summary='fabricated result')
     ad._persist_dispatch(evt)
@@ -35,7 +35,7 @@ def seed_event(key, owner, ident):
 async def test_late_refusal_does_not_spend_primary_attempt(fixture_runtime, monkeypatch):
     from gateway.run import _profile_runtime_scope
     from gateway.session_identity import IdentityUnresolved
-    from tools import async_delegation as ad
+    from agent.subagents import background as ad
     runner, registry, beta, key, owner = await seed_route(fixture_runtime)
     with _profile_runtime_scope(beta, prepared_secret_scope={}):
         evt = seed_event(key, owner, 'fabricated-primary-control')
@@ -76,12 +76,12 @@ async def test_late_refusal_does_not_leave_sibling_claim(fixture_runtime, monkey
     import sqlite3
     from gateway.run import _profile_runtime_scope
     from gateway.session_identity import IdentityUnresolved
-    from tools import async_delegation as ad
+    from agent.subagents import background as ad
     runner, registry, beta, key, owner = await seed_route(fixture_runtime)
     with _profile_runtime_scope(beta, prepared_secret_scope={}):
         group = [seed_event(key, owner, 'fabricated-sibling-control-1'), seed_event(key, owner, 'fabricated-sibling-control-2')]
     from hermes_constants import get_hermes_home
-    from tools import process_registry_notifications as notices
+    from agent.completion_notices import rendering as notices
     surface = notices.should_surface_notification
     claim = ad.claim_event_delivery
     held, settlements = [], []

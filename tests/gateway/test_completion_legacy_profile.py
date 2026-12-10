@@ -60,8 +60,8 @@ async def test_dispatch_legacy_completion_admits_once_in_owner_profile(homes, mo
     from concurrent.futures import ThreadPoolExecutor
     from queue import Queue
     import asyncio
-    from tools.process_registry import process_registry
-    from tools import async_delegation as delegation
+    from terminal_backends.process_registry import process_registry
+    from agent.subagents import background as delegation
 
     launch, beta = homes
     home = beta if profile == 'beta' else launch

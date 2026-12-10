@@ -18,7 +18,7 @@ behaviour so neither path can regress.
 """
 
 import tools.terminal_tool as tt
-from tools.terminal_tool_config import _map_mounted_host_workdir
+from terminal_backends.config import _map_mounted_host_workdir
 
 class TestIsUnusableContainerCwd:
     def test_windows_backslash_host_path_rejected(self):

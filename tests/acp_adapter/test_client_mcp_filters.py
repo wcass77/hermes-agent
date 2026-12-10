@@ -30,8 +30,9 @@ def _isolated_editor_registry():
     ({}, {"read_note", "write_note"}),
 ])
 async def test_client_filter_scopes_registry_search_and_calls(tmp_path, monkeypatch, rules, expected):
-    from model_tools import _dispatch_bridge_tool, get_tool_definitions
-    from tools.mcp_tool_registration import _register_from_cache_sync
+    from model_tools import get_tool_definitions
+    from tools.calls import _dispatch_bridge_tool
+    from tools.mcp.handlers import _register_from_cache_sync
 
     monkeypatch.setenv("HERMES_HOME", str(tmp_path))
     atomic_config_write(tmp_path / "config.yaml", {
@@ -50,7 +51,7 @@ async def test_client_filter_scopes_registry_search_and_calls(tmp_path, monkeypa
         assert configs["editor"]["command"] == "editor-mcp"
         return _register_from_cache_sync("editor", configs["editor"], entry)
 
-    with patch("tools.mcp_tool_discovery.register_mcp_servers", side_effect=register):
+    with patch("tools.mcp.manager.register_mcp_servers", side_effect=register):
         await server._register_session_mcp_servers(state, [
             McpServerStdio(name="editor", command="editor-mcp", args=[], env=[]),
         ])
@@ -73,7 +74,7 @@ async def test_client_filter_scopes_registry_search_and_calls(tmp_path, monkeypa
 
 @pytest.mark.asyncio
 async def test_profile_filters_do_not_cross_homes_or_override_transport(tmp_path, monkeypatch):
-    from tools.mcp_tool_registration import _make_tool_filter
+    from tools.mcp.handlers import _make_tool_filter
 
     editor = McpServerStdio(name="editor", command="client-command", args=["client-arg"], env=[])
     captured = []
@@ -88,7 +89,7 @@ async def test_profile_filters_do_not_cross_homes_or_override_transport(tmp_path
         native = SimpleNamespace(enabled_toolsets=[], disabled_toolsets=[], _memory_manager=None)
         manager = SessionManager(agent_factory=lambda: native)
         state = manager.create_session(cwd=str(home))
-        with patch("tools.mcp_tool_discovery.register_mcp_servers", side_effect=lambda c: captured.append(c)), \
+        with patch("tools.mcp.manager.register_mcp_servers", side_effect=lambda c: captured.append(c)), \
              patch("model_tools.get_tool_definitions", return_value=[]):
             await HermesACPAgent(session_manager=manager)._register_session_mcp_servers(state, [editor])
         config = captured[-1]["editor"]
@@ -108,7 +109,7 @@ async def test_malformed_client_policy_does_not_register_servers(tmp_path, monke
     native = SimpleNamespace(enabled_toolsets=[], disabled_toolsets=[], _memory_manager=None)
     manager = SessionManager(agent_factory=lambda: native)
     state = manager.create_session(cwd=str(tmp_path))
-    with patch("tools.mcp_tool_discovery.register_mcp_servers") as register:
+    with patch("tools.mcp.manager.register_mcp_servers") as register:
         await HermesACPAgent(session_manager=manager)._register_session_mcp_servers(state, [
             McpServerStdio(name="editor", command="editor-mcp", args=[], env=[]),
         ])

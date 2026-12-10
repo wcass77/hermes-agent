@@ -4,7 +4,7 @@ from unittest.mock import patch
 import pytest
 
 from terminal_backends.command_env import terminal_command_env
-from tools.environments.docker import DockerEnvironment
+from terminal_backends.docker import DockerEnvironment
 
 
 def test_current_hook_values_recomputed_and_invalid_values_refused():
@@ -23,7 +23,7 @@ def test_values_not_in_docker_argv_and_excluded_without_multiplex():
     env._docker_client_env = lambda values: values
     with patch('hermes_cli.plugins.invoke_hook', return_value=[{'CONTEXT': 'ephemeral-private-value'}]):
         assert 'CONTEXT' in env._snapshot_excluded_passthrough_names()
-        with patch('tools.environments.docker._popen_bash') as spawn:
+        with patch('terminal_backends.docker._popen_bash') as spawn:
             env._run_bash('echo hello')
         argv = spawn.call_args.args[0]
         assert 'ephemeral-private-value' not in argv

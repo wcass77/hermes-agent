@@ -620,7 +620,7 @@ def build_native_content_parts(
     ``Runner._enrich_message_with_vision``. Returns ``(content_parts, skipped)``;
     ``skipped`` holds unreadable local paths (URLs are never skipped).
     """
-    from tools.credential_files import to_agent_visible_cache_path
+    from terminal_backends.credential_files import to_agent_visible_cache_path
 
     skipped: list[str] = []
     attached: list[tuple[str, str]] = []  # (url, hint)

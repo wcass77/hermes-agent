@@ -1416,7 +1416,7 @@ class SearchMixin:
                 for f in all_files]
         bounded_sigpipe = result.exit_code == 141 and len(all_files) >= fetch_limit
         if result.exit_code not in {0, 1, 124} and not bounded_sigpipe:
-            from tools.environments.local import LocalEnvironment
+            from terminal_backends.local import LocalEnvironment
 
             path_module = os.path if isinstance(self.env, LocalEnvironment) else posixpath
             normalized_roots = [

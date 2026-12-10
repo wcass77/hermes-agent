@@ -121,19 +121,15 @@ def _session_not_ended(session_id: str) -> bool:
     since ended (Zhaan's weekly rotation left every later mirror in an ended week). An ended
     session never receives a mirror; an unknown or unreadable session keeps the legacy fallback."""
     try:
-        from hermes_state_registry import acquire, release_or_close
-        db = acquire()
-        try:
-            getter = getattr(db, "get_session", None)
-            row = getter(str(session_id)) if callable(getter) else None
-        finally:
-            release_or_close(db)
+        from persistence_assembly import open_persistence, profile_scope
+        with open_persistence(profile_scope()) as store:
+            record = store.sessions.get(str(session_id))
     except Exception as e:
         logger.debug("Mirror ended-session check failed for %s: %s", session_id, e)
         return True
-    if not isinstance(row, dict):
-        return True  # unknown to state.db (or not a session row): keep the legacy fallback
-    return row.get("ended_at") is None
+    ended_at = getattr(record, "ended_at", None) if record is not None else None
+    # Unknown to state.db (or no recorded end): keep the legacy fallback.
+    return not isinstance(ended_at, (int, float)) or isinstance(ended_at, bool)
 
 
 def _find_in_sessions_index(data: dict, platform: str, chat_id: str, thread_id: str,

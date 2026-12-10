@@ -245,7 +245,7 @@ def test_install_guards_replaced_screenshot_helper(monkeypatch, hook):
 # ---------------------------------------------------------------- supervisor (carried from d05b5d48)
 
 def test_strict_origin_focus_does_not_search_neighbor_tabs():
-    from tools.browser_supervisor import CDPSupervisor
+    from browser.supervisor import CDPSupervisor
     s = CDPSupervisor('t', 'ws://synthetic', command_binding_required=True)
     s._loop = SimpleNamespace(is_running=lambda: True)
     s._secret_admission = lambda: True
@@ -258,7 +258,7 @@ def test_strict_origin_focus_does_not_search_neighbor_tabs():
 
 
 def test_strict_evaluation_refuses_before_secret_dispatch():
-    from tools.browser_supervisor import CDPSupervisor
+    from browser.supervisor import CDPSupervisor
     s = CDPSupervisor('t', 'ws://synthetic', command_binding_required=True)
     s._cdp = Mock(side_effect=AssertionError('must not send secret'))
     r = s.evaluate_runtime('synthetic-secret-expression')
@@ -268,7 +268,7 @@ def test_strict_evaluation_refuses_before_secret_dispatch():
 
 def test_vault_supervisor_refuses_unbound_supervisor_on_shared_browser(monkeypatch):
     from tools import browser_vault_tool
-    from tools.browser_supervisor import SUPERVISOR_REGISTRY
+    from browser.supervisor import SUPERVISOR_REGISTRY
     monkeypatch.setattr(target, "enabled", lambda: True)
     monkeypatch.setattr(SUPERVISOR_REGISTRY, "get", lambda task_id: SimpleNamespace(_command_binding_required=False))
     assert browser_vault_tool._ensure_supervisor("t") is None

@@ -269,7 +269,7 @@ def _png_bytes() -> bytes:
 class TestBuildNativeContentParts:
     def test_cache_hint_uses_active_backend_without_changing_pixels(self, tmp_path, monkeypatch):
         from hermes_constants import set_hermes_home_override, reset_hermes_home_override
-        from tools.terminal_scope import set_terminal_scope, reset_terminal_scope
+        from terminal_backends.terminal_scope import set_terminal_scope, reset_terminal_scope
 
         home = tmp_path / "profile"
         img = home / "cache/images/scan.png"

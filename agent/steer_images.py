@@ -35,7 +35,7 @@ def steer_row(steer_text: str, images: Iterable[str] = ()) -> dict[str, Any]:
 def codex_steer_text(steer_text: str, images: Iterable[str]) -> str:
     """The text of a Codex ``turn/steer`` carrying *images*: the caption plus the same hint per image a
     native row carries, so the projected transcript row (text only) still names each image."""
-    from tools.credential_files import to_agent_visible_cache_path
+    from terminal_backends.credential_files import to_agent_visible_cache_path
 
     hints = [f"[Image attached at: {to_agent_visible_cache_path(str(path))}]" for path in images]
     return "\n\n".join([steer_text, "\n".join(hints)]) if hints else steer_text

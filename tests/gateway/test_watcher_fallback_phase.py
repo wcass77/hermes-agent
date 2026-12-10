@@ -13,7 +13,7 @@ pytest_plugins = ['tests.gateway.test_completion_profile_compatibility']
 async def test_fallback_retries_preserve_offer_ceiling(fixture_runtime, monkeypatch, withdrawals, outcome):
     import gateway.run_notifications as rn
     from gateway import session_automation
-    from tools import process_registry as pr_module
+    from terminal_backends import process_registry as pr_module
 
     runner, registry, beta, watcher, _ = setup_watcher(fixture_runtime, monkeypatch, notify=True)
     held, offers, notices = [], [], []

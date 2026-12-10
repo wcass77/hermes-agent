@@ -77,8 +77,8 @@ def test_ordinary_fixture_survives_file_terminal_spill_and_private_session(fidel
 
 def test_background_recovery_preserves_guarded_output_and_sanitizes_diagnostics(fidelity_home, tmp_path, monkeypatch):
     from agent.redact import register_vault_redaction_value
-    from tools.process_registry import ProcessRegistry, _redact_process_result
-    from tools.process_registry_results import load_completed_results
+    from terminal_backends.process_registry import ProcessRegistry, _redact_process_result
+    from terminal_backends.process_registry_results import load_completed_results
 
     register_vault_redaction_value(VAULT)
     monkeypatch.setenv("HERMES_SESSION_ID", "policy-owner")
@@ -102,8 +102,8 @@ def test_background_recovery_preserves_guarded_output_and_sanitizes_diagnostics(
 
 
 def test_recovery_does_not_transform_twice_or_use_diagnostic_fallback(fidelity_home, monkeypatch):
-    from tools import process_registry as processes
-    from tools.process_registry_results import save_completed_result, load_completed_results
+    from terminal_backends import process_registry as processes
+    from terminal_backends.process_registry_results import save_completed_result, load_completed_results
 
     monkeypatch.setenv("HERMES_SESSION_ID", "policy-owner")
     session = processes.ProcessSession(id="proc_policy", command="python report.py", task_id="policy-owner",
@@ -121,7 +121,7 @@ def test_recovery_does_not_transform_twice_or_use_diagnostic_fallback(fidelity_h
 
 def test_gateway_model_notifications_preserve_fixtures_and_human_delivery_sanitizes(fidelity_home):
     from gateway.run import GatewayRunner
-    from tools.process_registry import ProcessSession
+    from terminal_backends.process_registry import ProcessSession
     from agent.redact import register_vault_redaction_value
 
     register_vault_redaction_value(VAULT)

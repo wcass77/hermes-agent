@@ -16,9 +16,6 @@ rebuild later, outside the failed live write/search operation.
 import json
 import logging
 import os
-import select
-import subprocess
-import sys
 import sqlite3
 import time
 

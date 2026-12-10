@@ -42,8 +42,8 @@ CHANGED_MESSAGE = ("The browser tab changed since the last call (another session
 
 def enabled() -> bool:
     try:
-        from tools.browser_session_cdp import get_cdp_override_raw
-        from tools.browser_session_cloud import browser_cfg
+        from browser.session_cdp import get_cdp_override_raw
+        from browser.session_cloud import browser_cfg
         return bool(get_cdp_override_raw()) and browser_cfg("exact_target_binding", False, lambda v: v is True)
     except Exception:  # health: allow BLE001 -- unreadable browser config fails closed (strict binding stays on)
         logging.getLogger(__name__).warning("exact_target_binding unreadable; keeping strict binding", exc_info=True)

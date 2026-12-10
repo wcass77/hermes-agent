@@ -11,7 +11,7 @@ def setup_watcher(runtime, monkeypatch, *, notify=False):
     from gateway.config import Platform
     from gateway.run import _profile_runtime_scope
     from gateway.session import SessionSource
-    from tools import process_registry as pr_module
+    from terminal_backends import process_registry as pr_module
     runner, _, registry, _, beta = runtime
     source = SessionSource(platform=Platform.DISCORD, chat_id='43', chat_type='dm', user_id='42', profile='beta')
     with _profile_runtime_scope(beta, prepared_secret_scope={}):
@@ -29,7 +29,7 @@ def setup_watcher(runtime, monkeypatch, *, notify=False):
 @pytest.mark.asyncio
 @pytest.mark.parametrize('withdraw', [False, True])
 async def test_same_output_is_not_reposted_after_profile_recovery(fixture_runtime, monkeypatch, withdraw):
-    from tools import process_registry as pr_module
+    from terminal_backends import process_registry as pr_module
     runner, registry, beta, watcher, session = setup_watcher(fixture_runtime, monkeypatch)
     sent, held = [], []
     gets = 0
@@ -97,7 +97,7 @@ async def test_refusal_backoff_is_cancellable_and_scope_restored(fixture_runtime
 @pytest.mark.asyncio
 async def test_refused_progress_send_does_not_advance_cursor(fixture_runtime, monkeypatch):
     from gateway.session_identity import IdentityUnresolved
-    from tools import process_registry as pr_module
+    from terminal_backends import process_registry as pr_module
     runner, registry, beta, watcher, session = setup_watcher(fixture_runtime, monkeypatch)
     sent, held = [], []
     gets = attempts = 0

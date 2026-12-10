@@ -20,7 +20,8 @@ import logging
 from dataclasses import replace
 from functools import partial
 
-from hermes_state_runtime import RuntimeStoreError, get_session_admission, revert_steer_input, steer_session_input
+from gateway.session_persistence import authority_persistence
+from persistence.core.errors import AuthorityRefusal
 
 logger = logging.getLogger(__name__)
 
@@ -99,10 +100,12 @@ async def _steer_text(runner, event, images):
 async def _transfer(authority, receipt, event, session_key):
     """True once the running claim's agent holds the images; False when the row stays (or is again)
     queued; None after an uncertain transfer write. Mirrors ``session_queued_controls.steer_queued``."""
+    from gateway.session_authority import admission_row
     from gateway.session_envelope import restore_native
     from gateway.session_queued_controls import _receiving_agent, _register, _unregister
     from gateway.session_runtime_workers import tracked_write
     runner = authority.runner
+    admissions = authority_persistence(authority).admissions
     if receipt.status != 'queued' or runner._draining:
         return False
     sid, ticket, ref = receipt.ref.session_id, receipt.admission_id, receipt.ref
@@ -115,7 +118,7 @@ async def _transfer(authority, receipt, event, session_key):
     if agent is None or not callable(getattr(agent, 'withdraw_steer', None)):
         return False
     try:
-        row = await asyncio.to_thread(get_session_admission, authority.db, admission_id=ticket)
+        row = await asyncio.to_thread(lambda: admission_row(admissions.get(admission_id=ticket)))
         if row is None or row['status'] != 'queued' or 'native_text_v1' not in row['payload']:
             return False
         images = await asyncio.to_thread(
@@ -134,8 +137,8 @@ async def _transfer(authority, receipt, event, session_key):
         _register(authority, sid, generation, ticket)
     try:
         await tracked_write(authority, partial(
-            steer_session_input, authority.db, epoch=authority.epoch, admission_id=ticket, generation=generation))
-    except RuntimeStoreError:
+            admissions.steer, epoch=authority.epoch, admission_id=ticket, generation=generation))
+    except AuthorityRefusal:
         with live.event_stream.lock:
             _unregister(authority, sid, generation, ticket)
         return False
@@ -161,7 +164,7 @@ async def _transfer(authority, receipt, event, session_key):
         # The claim ended (or its agent refused) first: back to its own FIFO place, image intact.
         try:
             await tracked_write(authority, partial(
-                revert_steer_input, authority.db, epoch=authority.epoch, admission_id=ticket, generation=generation))
+                admissions.revert_steer, epoch=authority.epoch, admission_id=ticket, generation=generation))
         except Exception:
             logger.warning('Busy image steer revert failed for %s; settlement decides it', ticket, exc_info=True)
             return None

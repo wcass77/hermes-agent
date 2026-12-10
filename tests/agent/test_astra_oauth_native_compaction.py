@@ -77,7 +77,7 @@ def test_capability_and_request_gate_agree(model, provider, base_url, eligible):
 @pytest.mark.parametrize("model", ["gpt-6.1-sol", "gpt-6.2-sol"])
 @pytest.mark.parametrize("eligible", [True, False])
 def test_sol_request_and_checkpoint_replay_follow_current_gate(eligible, model):
-    from agent.message_content import flatten_message_text
+    from session_rules.turns import flatten_message_text
     from run_agent import AIAgent
 
     agent = AIAgent(

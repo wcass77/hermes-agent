@@ -200,7 +200,7 @@ def _redact_spill_file(path, total_chars, command, *, env=None,
         raw_spill = Path(path).read_text(encoding="utf-8-sig", errors="replace")
         marker = getattr(env, "_cwd_marker", None)
         if isinstance(marker, str) and marker:
-            from tools.environments.base_session_env import _split_cwd_marker
+            from terminal_backends.environment_session_env import _split_cwd_marker
             split = _split_cwd_marker(raw_spill, marker)
             if split is not None:
                 raw_spill = split[1]

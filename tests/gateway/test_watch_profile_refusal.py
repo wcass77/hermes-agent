@@ -56,7 +56,7 @@ async def test_process_watcher_waits_for_profile_recovery(fixture_runtime, monke
     from gateway.config import Platform
     from gateway.run import _profile_runtime_scope
     from gateway.session import SessionSource
-    from tools import process_registry as pr_module
+    from terminal_backends import process_registry as pr_module
 
     runner, _, registry, _, beta = fixture_runtime
     source = SessionSource(platform=Platform.DISCORD, chat_id='43', chat_type='dm', user_id='42', profile='beta')

@@ -67,7 +67,7 @@ def test_saved_json_excludes_the_shell_cwd_protocol(tmp_path):
 
 
 def test_capped_capture_is_not_described_as_full_output(tmp_path):
-    from tools.environments.base_output import _BoundedOutputCollector, _finalize_wait_result
+    from terminal_backends.environment_output import _BoundedOutputCollector, _finalize_wait_result
     host = tmp_path / "host.log"
     collector = _BoundedOutputCollector(10, spill_path=host)
     collector._SPILL_CAP_CHARS = 80

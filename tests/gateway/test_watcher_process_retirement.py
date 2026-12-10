@@ -11,7 +11,7 @@ pytest_plugins = ['tests.gateway.test_completion_profile_compatibility']
 @pytest.mark.asyncio
 @pytest.mark.parametrize('unserved', [False, True])
 async def test_pruned_process_stops_watcher(fixture_runtime, monkeypatch, unserved):
-    from tools import process_registry as pr_module
+    from terminal_backends import process_registry as pr_module
     from gateway.session_context import scoped_current_session_id
 
     runner, authorities, beta, watcher, _ = setup_watcher(fixture_runtime, monkeypatch, notify=True)
@@ -45,7 +45,7 @@ async def test_pruned_process_stops_watcher(fixture_runtime, monkeypatch, unserv
 
 @pytest.mark.asyncio
 async def test_process_pruned_during_profile_backoff_stops_watcher(fixture_runtime, monkeypatch):
-    from tools import process_registry as pr_module
+    from terminal_backends import process_registry as pr_module
     from gateway.session_context import scoped_current_session_id
 
     runner, authorities, beta, watcher, _ = setup_watcher(fixture_runtime, monkeypatch, notify=True)

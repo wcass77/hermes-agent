@@ -728,7 +728,7 @@ class GatewayNotificationsMixin(GatewayUpdateNotificationsMixin, GatewayNotifica
                 if scope is None:
                     continue  # only this event: the rest of the batch still delivers
                 async with scope:
-                    from tools.process_registry_notifications import should_surface_notification
+                    from agent.completion_notices.rendering import should_surface_notification
                     if not should_surface_notification(evt):
                         continue
                     if self._load_background_notifications_mode() == "off":
@@ -1289,7 +1289,7 @@ class GatewayNotificationsMixin(GatewayUpdateNotificationsMixin, GatewayNotifica
         from gateway.session_local_recovery import restore_completion_route
         from gateway.wake import WakeNotAccepted
         from gateway.session_identity import IdentityUnresolved
-        from tools.process_registry_notifications import should_surface_notification
+        from agent.completion_notices.rendering import should_surface_notification
         identity = None
         claim = self._CompletionClaim()
         accepted = identity_claimed = refused = False
@@ -1579,7 +1579,7 @@ class GatewayNotificationsMixin(GatewayUpdateNotificationsMixin, GatewayNotifica
                 return False
         # The outer group proved this home; keep it bound through admission and every refund.
         # Reacquiring a scope after sibling claims could refuse before their cleanup boundary.
-        from tools.async_delegation import claim_event_delivery
+        from agent.subagents.background import claim_event_delivery
         primary_evt, primary_text = deliverable[0]
         blocks = [primary_text]
         siblings: list[tuple[dict, str]] = []

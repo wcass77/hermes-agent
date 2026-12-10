@@ -12,7 +12,7 @@ HEIC = b'\x00\x00\x00\x18ftypmif1\x00\x00\x00\x00heicmif1'
 
 def test_heic_original_survives_mcp_cache(tmp_path, monkeypatch):
     monkeypatch.setenv('HERMES_HOME', str(tmp_path))
-    from tools.mcp_tool_handlers import _render_call_tool_result
+    from tools.mcp.handlers import _render_call_tool_result
     block = SimpleNamespace(type='image', data=base64.b64encode(HEIC).decode(), mimeType='image/heic')
     result = SimpleNamespace(content=[SimpleNamespace(type='text', text='original.HEIC'), block])
     paths = []

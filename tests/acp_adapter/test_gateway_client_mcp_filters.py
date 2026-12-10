@@ -57,8 +57,9 @@ async def test_default_acp_gateway_new_and_resume_filter_manifest(daemon, filter
 @pytest.mark.parametrize('first,second', [(['read_note'], ['write_note']), ([], ['read_note'])])
 def test_scoped_gateway_rebind_and_reconnect_enforce_profile_filters(tmp_path, monkeypatch, filtered_spec, first, second):
     from gateway.session_local_mcp import _borrowed, _server_names, session_scope
-    from model_tools import _dispatch_bridge_tool, get_tool_definitions
-    from tools.mcp_tool_lifecycle import shutdown_mcp_servers
+    from model_tools import get_tool_definitions
+    from tools.calls import _dispatch_bridge_tool
+    from tools.mcp.runtime import shutdown_mcp_servers
 
     monkeypatch.setenv('HERMES_HOME', str(tmp_path / 'ambient'))
     for profile, allowed in [('pilot', first), ('zhaan', second)]:
@@ -94,7 +95,7 @@ def test_malformed_gateway_policy_fails_before_registration(tmp_path, monkeypatc
     owner = SimpleNamespace(profile_id=str(tmp_path), db=SimpleNamespace(db_path=str(tmp_path / 'state.db')), sessions={})
     scope = session_scope(owner, 'session')
     calls = []
-    monkeypatch.setattr('tools.mcp_tool_discovery.register_mcp_servers', lambda configs: calls.append(configs))
+    monkeypatch.setattr('tools.mcp.manager.register_mcp_servers', lambda configs: calls.append(configs))
     with pytest.raises(ValueError):
         with _borrowed(owner, scope, [filtered_spec], _server_names(scope, [filtered_spec]), str(tmp_path)):
             pytest.fail('Malformed policy exposed a registry scope')
@@ -103,9 +104,9 @@ def test_malformed_gateway_policy_fails_before_registration(tmp_path, monkeypatc
 
 def test_policy_narrowing_replaces_a_viewer_retained_connection(tmp_path, monkeypatch, filtered_spec):
     from gateway.session_local_mcp import _borrowed, _server_names, session_scope, release_editor_mcp
-    from tools.mcp_tool import _servers
-    from tools.mcp_tool_scope import _server_key
-    from model_tools import _dispatch_bridge_tool
+    from tools.mcp.connection import _servers
+    from tools.mcp.models import _server_key
+    from tools.calls import _dispatch_bridge_tool
 
     monkeypatch.setenv('HERMES_HOME', str(tmp_path))
     config = tmp_path / 'config.yaml'
@@ -153,7 +154,7 @@ def test_unreadable_or_invalid_yaml_never_registers_unrestricted_tools(tmp_path,
     owner = SimpleNamespace(profile_id=str(tmp_path), db=SimpleNamespace(db_path=str(tmp_path / 'state.db')), sessions={})
     scope = session_scope(owner, 'session')
     calls = []
-    monkeypatch.setattr('tools.mcp_tool_discovery.register_mcp_servers', lambda configs: calls.append(configs))
+    monkeypatch.setattr('tools.mcp.manager.register_mcp_servers', lambda configs: calls.append(configs))
     try:
         with pytest.raises(ValueError, match='Cannot load ACP MCP policy'):
             with _borrowed(owner, scope, [filtered_spec], _server_names(scope, [filtered_spec]), str(tmp_path)):

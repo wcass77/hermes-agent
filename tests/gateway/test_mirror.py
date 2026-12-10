@@ -221,18 +221,23 @@ class TestEndedFallbackGuard:
 
     @staticmethod
     def _db(ended):
-        class _DB:
-            def find_session_by_origin(self, **_kwargs):
+        from types import SimpleNamespace
+
+        class _Routing:
+            def session_for_origin(self, **_kwargs):
                 return None  # ambiguous live rooms: the state.db probe bails by design
 
-            def get_session(self, session_id):
+        class _Sessions:
+            def get(self, session_id):
                 if session_id not in ended:
                     return None
-                return {"id": session_id, "ended_at": ended[session_id]}
+                return SimpleNamespace(id=session_id, ended_at=ended[session_id])
 
-            def append_message(self, **kwargs):
-                raise AssertionError(f"must not write: {kwargs}")
-        return _DB()
+        class _Messages:
+            def append(self, *args, **kwargs):
+                raise AssertionError(f"must not write: {args} {kwargs}")
+
+        return SimpleNamespace(routing=_Routing(), sessions=_Sessions(), messages=_Messages())
 
     @staticmethod
     def _index(tmp_path, entries):
@@ -248,8 +253,7 @@ class TestEndedFallbackGuard:
         _, index_file = self._index(tmp_path, [("zhaan-week-2026-10-18", "2026-10-22T09:05:30")])
         db = self._db({"zhaan-week-2026-10-18": 1792963953.2})
         with patch.object(mirror_mod, "_SESSIONS_INDEX", index_file), \
-             patch("hermes_state_registry.acquire", return_value=db), \
-             patch("hermes_state_registry.release_or_close"):
+             patch("persistence_assembly.open_persistence", _fake_open_persistence(db, [])):
             assert mirror_mod._find_session_id("discord", "777", user_id="uid:1000") is None
             assert mirror_mod.mirror_to_session("discord", "777", "Brief", user_id="uid:1000") is False
 
@@ -260,20 +264,18 @@ class TestEndedFallbackGuard:
         ])
         db = self._db({"sess_ended": 1792963953.2, "sess_live": None})
         with patch.object(mirror_mod, "_SESSIONS_INDEX", index_file), \
-             patch("hermes_state_registry.acquire", return_value=db), \
-             patch("hermes_state_registry.release_or_close"):
+             patch("persistence_assembly.open_persistence", _fake_open_persistence(db, [])):
             assert mirror_mod._find_session_id("discord", "777") == "sess_live"
 
     def test_unknown_session_keeps_legacy_fallback(self, tmp_path):
         _, index_file = self._index(tmp_path, [("sess_pre_migration", "2026-10-22T00:00:00")])
         db = self._db({})
         with patch.object(mirror_mod, "_SESSIONS_INDEX", index_file), \
-             patch("hermes_state_registry.acquire", return_value=db), \
-             patch("hermes_state_registry.release_or_close"):
+             patch("persistence_assembly.open_persistence", _fake_open_persistence(db, [])):
             assert mirror_mod._find_session_id("discord", "777") == "sess_pre_migration"
 
     def test_unreadable_state_keeps_legacy_fallback(self, tmp_path):
         _, index_file = self._index(tmp_path, [("sess_pre_migration", "2026-10-22T00:00:00")])
         with patch.object(mirror_mod, "_SESSIONS_INDEX", index_file), \
-             patch("hermes_state_registry.acquire", side_effect=RuntimeError("locked")):
+             patch("persistence_assembly.open_persistence", side_effect=RuntimeError("locked")):
             assert mirror_mod._find_session_id("discord", "777") == "sess_pre_migration"

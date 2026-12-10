@@ -37,7 +37,7 @@ class PreparedEmail:
 
 def child_environment() -> dict[str, str]:
     """Return an agent-child environment without gateway process identity."""
-    from tools.environments.local import served_profile_child_env
+    from terminal_backends.local import served_profile_child_env
     environment = served_profile_child_env(inherit_credentials=True)
     environment.pop("_HERMES_GATEWAY", None)
     return environment
