@@ -67,6 +67,8 @@ def test_explicit_sync_uses_the_same_file_identity(tmp_path, monkeypatch, capsys
     config = {"enabled": True, "service_account_token_file": "bootstrap", "binary_path": str(binary),
               "env": {"SYNC_BUSINESS_KEY": "op://Dedicated/Test/credential"}}
     monkeypatch.setattr(cli, "_op_cfg", lambda: config)
+    # v1 cmd_sync reads the whole config (secret-source preserve list) rather than _op_cfg().
+    monkeypatch.setattr(cli, "load_config", lambda: {"secrets": {"onepassword": config}})
     monkeypatch.setenv("OP_SERVICE_ACCOUNT_TOKEN", "synthetic-other")
     monkeypatch.delenv("SYNC_BUSINESS_KEY", raising=False)
     with _profile_runtime_scope(tmp_path, hydrate_secrets=False):

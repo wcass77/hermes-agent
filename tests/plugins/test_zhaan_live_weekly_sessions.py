@@ -67,7 +67,8 @@ def test_owned_gateway_keeps_weekly_history_until_runtime_changes(
             config["gateway"]["standalone"] = live_multiplex
             (home / "config.yaml").write_text(yaml.safe_dump(config))
         assert status.live_gateway_pid_for_home(home) == os.getpid()
-        path = tmp_path / "synthetic-state.db"
+        (tmp_path / "synthetic-store").mkdir(exist_ok=True)
+        path = tmp_path / "synthetic-store" / "state.db"  # the compat SessionDB opens a profile's state.db only
         db = SessionDB(path)
         db.create_session("live-weekly", "discord", session_key=active_key, chat_id="family", chat_type="group")
         db.append_message("live-weekly", "user", "Synthetic existing weekly context")

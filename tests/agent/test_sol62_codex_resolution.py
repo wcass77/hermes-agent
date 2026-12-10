@@ -33,7 +33,9 @@ def test_offline_sol62_window_threshold_and_request(monkeypatch):
     assert native_compaction_context_management(agent, is_codex_backend=True) == [
         {"type": "compaction", "compact_threshold": 416_808},
     ]
-    assert not has_codex_context_variant("gpt-6.2-sol")  # no unverified 900K alias
+    # v1 verified 6.2-sol live at 860K (2026-12-04) and allowlists the picker-only -900k opt-in;
+    # the default route above stays at the 500K fallback window.
+    assert has_codex_context_variant("gpt-6.2-sol")
     assert _compression_threshold_for_model("gpt-6.2-sol", "openai") is None
     assert _compression_threshold_for_model("gpt-6.2-sol", "openai-codex", allow_codex_gpt55_autoraise=False) is None
 

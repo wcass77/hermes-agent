@@ -104,8 +104,8 @@ def test_malformed_gateway_policy_fails_before_registration(tmp_path, monkeypatc
 
 def test_policy_narrowing_replaces_a_viewer_retained_connection(tmp_path, monkeypatch, filtered_spec):
     from gateway.session_local_mcp import _borrowed, _server_names, session_scope, release_editor_mcp
-    from tools.mcp.connection import _servers
-    from tools.mcp.models import _server_key
+    from tools.mcp.models import _server_key, get_runtime_store
+    _servers = get_runtime_store().servers  # v1: the runtime store owns the server table
     from tools.calls import _dispatch_bridge_tool
 
     monkeypatch.setenv('HERMES_HOME', str(tmp_path))

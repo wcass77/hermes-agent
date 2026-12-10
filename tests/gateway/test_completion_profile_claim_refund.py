@@ -73,7 +73,6 @@ async def test_late_refusal_does_not_spend_primary_attempt(fixture_runtime, monk
 @pytest.mark.asyncio
 @pytest.mark.parametrize('refusal', ['withdrawn', 'suppressed'])
 async def test_late_refusal_does_not_leave_sibling_claim(fixture_runtime, monkeypatch, refusal):
-    import sqlite3
     from gateway.run import _profile_runtime_scope
     from gateway.session_identity import IdentityUnresolved
     from agent.subagents import background as ad
@@ -104,8 +103,10 @@ async def test_late_refusal_does_not_leave_sibling_claim(fixture_runtime, monkey
     except IdentityUnresolved:
         pass
     with _profile_runtime_scope(beta, prepared_secret_scope={}):
-        with sqlite3.connect(ad._db_path()) as conn:
+        from tests.fixtures.storage_holder import raw_holder
+        with ad._ledger() as store, raw_holder(store)._read_ctx() as conn:
             row = conn.execute('SELECT delivery_state,delivery_attempts,delivery_claim IS NOT NULL FROM async_delegations WHERE delegation_id=?', ('fabricated-sibling-control-2',)).fetchone()
+    row = tuple(row)
     assert row == ('pending', 0, 0), row
     assert settlements and all(op == 'defer' and home == beta for op, home in settlements)
     if held:

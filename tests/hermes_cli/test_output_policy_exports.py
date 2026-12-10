@@ -8,11 +8,28 @@ import json
 import pytest
 
 from hermes_cli.session_export import render_session_for_save
-from hermes_state import SessionDB
+from persistence.conversation.messages import NewMessage
+from persistence.conversation.sessions import NewSession
+from persistence_assembly import open_persistence, profile_scope
 
 
 FIXTURE = "am_" + "SyntheticFixture123" * 3
 URL = "https://example.test/data?access_token=opaque-export-token"
+
+
+def _seed(home, *, title=FIXTURE, system_prompt=URL, messages=()):
+    """A v1 store at *home* holding one session; the source the exports must leave untouched."""
+    with open_persistence(profile_scope(home=home)) as store:
+        store.sessions.create(NewSession(session_id="policy-session", source="cli", system_prompt=system_prompt))
+        if title:
+            store.sessions.set_title("policy-session", title)
+        if messages:
+            store.messages.append_batch("policy-session", [NewMessage(role=r, content=c) for r, c in messages])
+
+
+def _source_export(home):
+    with open_persistence(profile_scope(home=home)) as store:
+        return store.maintenance.export_session("policy-session")
 
 
 def _session():
@@ -39,26 +56,21 @@ def test_save_defaults_to_labeled_derivative_and_raw_requires_explicit_opt_out(f
 @pytest.mark.parametrize("fmt", ["jsonl", "md", "qmd", "html"])
 def test_cli_exports_sanitize_without_opt_in(tmp_path, fmt):
     from hermes_cli.sessions_cmd import _cmd_export
-    db = SessionDB(tmp_path / "state.db")
-    try:
-        db.create_session("policy-session", "cli", system_prompt=URL)
-        db.set_session_title("policy-session", FIXTURE)
-        db.append_message("policy-session", "tool", FIXTURE + " " + URL)
-        before = db.export_session("policy-session")
-        output = tmp_path / ("export" if fmt in ("md", "qmd") else "export." + fmt)
-        args = argparse.Namespace(session_id="policy-session", format=fmt, output=str(output),
-            redact=False, no_redact=False, only=None, lineage="single", dry_run=False,
-            delete_after_verified=False, force=False)
-        _cmd_export(db, args)
-        paths = list(output.glob("*." + fmt)) if output.is_dir() else [output]
-        assert paths and all(path.exists() for path in paths)
-        for path in paths:
-            exported = path.read_text()
-            assert FIXTURE not in exported and "opaque-export-token" not in exported
-            assert "sanitized" in exported
-        assert db.export_session("policy-session") == before
-    finally:
-        db.close()
+    _seed(tmp_path, messages=[("tool", FIXTURE + " " + URL)])
+    before = _source_export(tmp_path)
+    output = tmp_path / ("export" if fmt in ("md", "qmd") else "export." + fmt)
+    args = argparse.Namespace(session_id="policy-session", format=fmt, output=str(output),
+        redact=False, no_redact=False, only=None, lineage="single", dry_run=False,
+        delete_after_verified=False, force=False)
+    with open_persistence(profile_scope(home=tmp_path)) as store:
+        _cmd_export(args, persistence=store)
+    paths = list(output.glob("*." + fmt)) if output.is_dir() else [output]
+    assert paths and all(path.exists() for path in paths)
+    for path in paths:
+        exported = path.read_text()
+        assert FIXTURE not in exported and "opaque-export-token" not in exported
+        assert "sanitized" in exported
+    assert _source_export(tmp_path) == before
 
 
 def test_dashboard_stream_sanitizes_all_pages_and_preserves_source(tmp_path, monkeypatch):
@@ -72,14 +84,7 @@ def test_dashboard_stream_sanitizes_all_pages_and_preserves_source(tmp_path, mon
     finally:
         reset_hermes_home_override(token)
     path = tmp_path / "state.db"
-    db = SessionDB(path)
-    db.create_session("policy-session", "cli", system_prompt=URL)
-    db.set_session_title("policy-session", FIXTURE + " opaque-secondary-vault")
-    db.append_messages_batch("policy-session", [{"role": "tool", "content": FIXTURE} for _ in range(503)])
-    db.close()
-    monkeypatch.setattr(web_server_sessions, "_open_session_db_for_profile",
-                        lambda profile=None, *, read_only: SessionDB(path, read_only=read_only))
-
+    _seed(tmp_path, title=FIXTURE + " opaque-secondary-vault", messages=[("tool", FIXTURE)] * 503)
     monkeypatch.setattr(web_server_sessions, "_session_db_path_for_profile", lambda profile=None: path)
 
     async def export():
@@ -95,23 +100,21 @@ def test_dashboard_stream_sanitizes_all_pages_and_preserves_source(tmp_path, mon
     result = json.loads(data)
     assert len(result["messages"]) == 503
     assert result["export_redaction"] == "sanitized"
-    source = SessionDB(path, read_only=True)
-    try:
-        assert all(m["content"] == FIXTURE for m in source.get_messages("policy-session"))
-    finally:
-        source.close()
+    from persistence.conversation.messages import TranscriptRead, TranscriptView
+    with open_persistence(profile_scope(home=tmp_path)) as store:
+        rows = store.messages.read_transcript("policy-session", TranscriptRead(view=TranscriptView.ALL, limit=1000))
+        assert len(rows) == 503 and all(row.as_wire_row()["content"] == FIXTURE for row in rows)
 
 
 @pytest.mark.parametrize("raw", [False, True])
 def test_prompt_only_cli_export_labels_its_explicit_policy(tmp_path, raw):
     from hermes_cli.sessions_cmd import _cmd_export
-    with SessionDB(tmp_path / "state.db") as db:
-        db.create_session("policy-session", "cli")
-        db.append_message("policy-session", "user", FIXTURE)
-        output = tmp_path / "prompts.jsonl"
-        args = argparse.Namespace(session_id="policy-session", format="jsonl", output=str(output),
-            redact=False, no_redact=raw, only="user-prompts", lineage="single", dry_run=False)
-        _cmd_export(db, args)
-        data = json.loads(output.read_text())
-        assert data["export_redaction"] == ("raw" if raw else "sanitized")
-        assert (FIXTURE in data["text"]) is raw
+    _seed(tmp_path, title=None, system_prompt=None, messages=[("user", FIXTURE)])
+    output = tmp_path / "prompts.jsonl"
+    args = argparse.Namespace(session_id="policy-session", format="jsonl", output=str(output),
+        redact=False, no_redact=raw, only="user-prompts", lineage="single", dry_run=False)
+    with open_persistence(profile_scope(home=tmp_path)) as store:
+        _cmd_export(args, persistence=store)
+    data = json.loads(output.read_text())
+    assert data["export_redaction"] == ("raw" if raw else "sanitized")
+    assert (FIXTURE in data["text"]) is raw

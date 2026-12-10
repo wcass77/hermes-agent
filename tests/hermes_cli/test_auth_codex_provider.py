@@ -630,10 +630,11 @@ def test_terminal_singleton_refresh_failure_skips_a_rejected_survivor(tmp_path, 
     assert sorted(sent) == ["rejected" + "-rt", "row1-rt", "row2-rt"]
 
 
-def test_transient_singleton_refresh_failure_does_not_use_pool(tmp_path, monkeypatch):
-    """A transient refresh failure (429 throttle) means the stored grant is still valid — the
-    pool fallback is only for terminal rejections, so the error surfaces unchanged even when a
-    healthy independent row exists."""
+def test_configured_pool_wins_without_touching_a_throttled_singleton(tmp_path, monkeypatch):
+    """Fork (59531713d8, "Prefer Codex credential pool over legacy singleton"): a configured pool
+    is authoritative for live traffic, so a healthy independent row is used and a throttled
+    legacy singleton (seeded into the pool as a mirror row) does not surface its error. Upstream's version of this test (a transient 429 singleton
+    refresh surfaces instead of using the pool) assumes singleton-first resolution."""
     hermes_home = tmp_path / "hermes"
     hermes_home.mkdir(parents=True, exist_ok=True)
     healthy = _codex_pool_row(
@@ -647,11 +648,8 @@ def test_transient_singleton_refresh_failure_does_not_use_pool(tmp_path, monkeyp
     monkeypatch.setenv("CODEX_HOME", str(tmp_path / "no-codex-cli"))
     _deny_singleton_refresh(monkeypatch, relogin=False)
 
-    with pytest.raises(AuthError) as exc_info:
-        resolve_codex_runtime_credentials()
-    from hermes_cli.auth import CODEX_RATE_LIMITED_CODE
-    assert exc_info.value.code == CODEX_RATE_LIMITED_CODE
-    assert exc_info.value.relogin_required is False
+    resolved = resolve_codex_runtime_credentials()
+    assert (resolved["api_key"], resolved["source"]) == ("healthy-pool-token", "credential_pool")
 
 
 def test_read_only_pool_resolution_skips_a_revoked_row(tmp_path, monkeypatch):

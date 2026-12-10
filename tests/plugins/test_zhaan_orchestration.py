@@ -544,7 +544,7 @@ def test_shared_update_reports_visible_but_unmirrored_partial_failure(tmp_path):
 def test_shared_update_native_sender_preserves_single_weekly_mirror(tmp_path, monkeypatch, native_mirrored, landed_in):
     from gateway.outbound import send
 
-    monkeypatch.setitem(sys.modules, "gateway.outbound.send", None)
+    monkeypatch.setitem(sys.modules, "tools.send_message_tool", None)  # the pre-move path must not be used
     assert Path(send.__file__).resolve().is_relative_to(Path(__file__).resolve().parents[2])
     assert Path(shared_update.__file__).resolve().is_relative_to(Path(__file__).resolve().parents[2])
     calls = []
@@ -585,7 +585,7 @@ def test_shared_update_does_not_trust_mirror_it_cannot_verify(tmp_path):
 def test_shared_update_native_sender_failure_does_not_retry_or_mirror(tmp_path, monkeypatch):
     from gateway.outbound import send
 
-    monkeypatch.setitem(sys.modules, "gateway.outbound.send", None)
+    monkeypatch.setitem(sys.modules, "tools.send_message_tool", None)  # the pre-move path must not be used
     assert Path(send.__file__).resolve().is_relative_to(Path(__file__).resolve().parents[2])
     assert Path(shared_update.__file__).resolve().is_relative_to(Path(__file__).resolve().parents[2])
     calls = []

@@ -27,5 +27,7 @@ def test_values_not_in_docker_argv_and_excluded_without_multiplex():
             env._run_bash('echo hello')
         argv = spawn.call_args.args[0]
         assert 'ephemeral-private-value' not in argv
-        assert ['-e', 'CONTEXT'] == argv[2:4]
+        # v1 starts exec at -w / before the name-only env flags.
+        assert ['-e', 'CONTEXT'] in [argv[i:i + 2] for i in range(len(argv) - 1)]
+        assert argv.index('-e') < argv.index('container')
         assert spawn.call_args.kwargs['env']['CONTEXT'] == 'ephemeral-private-value'

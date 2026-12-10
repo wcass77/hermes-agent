@@ -1784,7 +1784,12 @@ class GatewayNotificationsMixin(GatewayUpdateNotificationsMixin, GatewayNotifica
                                         task_id=getattr(session, "task_id", "") or "") if _raw else _raw
         _raw = redact_terminal_output(_raw, _command)
         # Mask before cutting: a window that starts inside a credential hides its prefix from the masker.
-        _raw = _redact_gateway_user_facing_secrets(_raw)
+        # Fork output policy: under ``fidelity`` this event is model reinjection and keeps ordinary
+        # output (vault values are still removed by redact_terminal_output above); human delivery
+        # sanitizes separately (_redacted_output_tail / protect_background_notification).
+        from agent.output_policy import ordinary_output_policy
+        if ordinary_output_policy() != "fidelity":
+            _raw = _redact_gateway_user_facing_secrets(_raw)
         # Sized like the spawner asked: when the output IS the payload (a bot DM reply) the process
         # carries a larger completion_output_chars, same budget as the registry's completion (#115334).
         _LIMIT = getattr(session, "completion_output_chars", 0) or COMPLETION_OUTPUT_CHARS

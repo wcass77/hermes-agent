@@ -130,8 +130,9 @@ def _photo(tmp_path, *paths, text="this is the bug", types=None):
 
 def _admissions(runner):
     from gateway.session_authorities import active_authority
-    db = (active_authority(runner) or runner.session_authority).db
-    with db._read_ctx() as conn:
+    from tests.fixtures.storage_holder import raw_holder
+    store = (active_authority(runner) or runner.session_authority).persistence
+    with raw_holder(store)._read_ctx() as conn:
         return conn.execute("SELECT request_id, status, outcome FROM session_admissions ORDER BY seq").fetchall()
 
 
@@ -219,8 +220,8 @@ async def test_a_photo_in_transfer_keeps_its_retained_bytes_held(monkeypatch, tm
 
     def probe(runner, agent):
         path = agent._pending_steer_parts[0][2][0]
-        db = (active_authority(runner) or runner.session_authority).db
-        release_unheld_media(db, [{"path": path, "sha256": Path(path).parent.name}], retain_history=False)
+        store = (active_authority(runner) or runner.session_authority).persistence
+        release_unheld_media(store, [{"path": path, "sha256": Path(path).parent.name}], retain_history=False)
         held.append(Path(path).is_file())
     await _photo_while_running(monkeypatch, tmp_path, _photo(tmp_path), probe=probe)
     assert held == [True]

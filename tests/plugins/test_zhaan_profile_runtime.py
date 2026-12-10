@@ -152,18 +152,26 @@ def test_weekly_history_keeps_live_namespace_during_config_transition(tmp_path, 
 
 
 def test_weekly_copy_adopts_legacy_identity_without_losing_archive_or_receipts(tmp_path):
-    original = tmp_path / "original.db"
-    db = SessionDB(original)
+    from persistence.conversation.messages import NewMessage
+    from persistence.conversation.sessions import NewSession
+    from persistence_assembly import open_persistence, profile_scope
+
+    # The compat SessionDB opens a profile's state.db only and carries no archive verb: seed through the
+    # storage interface in a synthetic profile folder.
+    (tmp_path / "original").mkdir()
+    (tmp_path / "copy").mkdir()
+    original = tmp_path / "original" / "state.db"
     legacy_key = "agent:main:discord:group:family"
-    db.create_session("old-compressed", "discord", session_key=legacy_key, chat_id="family", chat_type="group")
-    db.append_message("old-compressed", "user", "Synthetic prior conversation")
-    db.end_session("old-compressed", "compression")
-    db.set_session_archived("old-compressed", True)
-    db.create_session("active-tip", "discord", parent_session_id="old-compressed", session_key=legacy_key,
-                      chat_id="family", chat_type="group")
-    db.append_message("active-tip", "assistant", "Synthetic retained receipt")
-    db.close()
-    copy = tmp_path / "copy.db"
+    with open_persistence(profile_scope(home=original.parent)) as store:
+        store.sessions.create(NewSession(session_id="old-compressed", source="discord", session_key=legacy_key,
+                                         chat_id="family", chat_type="group"))
+        store.messages.append("old-compressed", NewMessage(role="user", content="Synthetic prior conversation"))
+        store.sessions.end("old-compressed", "compression")
+        store.sessions.set_archived("old-compressed", True)
+        store.sessions.create(NewSession(session_id="active-tip", source="discord", parent_session_id="old-compressed",
+                                         session_key=legacy_key, chat_id="family", chat_type="group"))
+        store.messages.append("active-tip", NewMessage(role="assistant", content="Synthetic retained receipt"))
+    copy = tmp_path / "copy" / "state.db"
     with sqlite3.connect(f"file:{original}?mode=ro", uri=True) as source, sqlite3.connect(copy) as target:
         source.backup(target)
     sent = []

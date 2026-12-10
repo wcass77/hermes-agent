@@ -10,6 +10,20 @@ from gateway.session import SessionSource
 from gateway.session_identity import IdentityUnresolved, identity_of
 
 
+def list_session_admissions(authority, *, session_id, pending_only=True):
+    """The authority's admission rows as plain dicts (v1 storage interface)."""
+    import json
+    from gateway.session_authority import admission_row
+    return [json.loads(json.dumps(admission_row(row), default=str)) for row in
+            authority.persistence.admissions.list(session_id=session_id, pending_only=pending_only)]
+
+
+def write_sql(authority, sql, params):
+    """Raw SQL beside the storage interface, for fabricating pre-upgrade rows."""
+    from tests.fixtures.storage_holder import raw_holder
+    raw_holder(authority.persistence)._execute_write(lambda conn: conn.execute(sql, params))
+
+
 @pytest.fixture
 def homes(tmp_path, monkeypatch):
     monkeypatch.setattr(Path, 'home', lambda: tmp_path)
@@ -19,8 +33,6 @@ def homes(tmp_path, monkeypatch):
     for home in (launch, beta):
         (home / 'config.yaml').write_text('{}')
     monkeypatch.setenv('HERMES_HOME', str(launch))
-    import hermes_state
-    monkeypatch.setattr(hermes_state, 'DEFAULT_DB_PATH', hermes_state._IMPORT_DEFAULT_DB_PATH)
     return launch, beta
 
 
@@ -54,7 +66,6 @@ async def test_dispatch_legacy_completion_admits_once_in_owner_profile(homes, mo
     from gateway.platforms.event import MessageEvent
     from gateway.session_authorities import SessionAuthorities
     from gateway.session_authority import SessionAuthority, initialize_session_authority
-    from hermes_state_runtime import list_session_admissions
     from plugins.platforms.discord.adapter import DiscordAdapter
     from gateway.session_ingress_context import native_callback
     from concurrent.futures import ThreadPoolExecutor
@@ -95,14 +106,14 @@ async def test_dispatch_legacy_completion_admits_once_in_owner_profile(homes, mo
                 receipt = await authority.admit_native(human)
             if legacy_envelope:
                 import json
-                from hermes_state_keys import admission_fingerprint
-                human_row = list_session_admissions(authority.db, session_id=receipt.ref.session_id)[0]
+                from persistence.authority.vocabulary import admission_fingerprint
+                human_row = list_session_admissions(authority, session_id=receipt.ref.session_id)[0]
                 human_row['payload']['native_text_v1']['source'].pop('profile', None)
                 encoded = json.dumps(human_row['payload'], sort_keys=True, separators=(',', ':'))
                 digest = admission_fingerprint(canonical_target=receipt.ref.session_id,
                     payload={'input': human_row['payload'], 'intent': human_row['intent']})
-                authority.db._write_sql('UPDATE session_admissions SET payload_json=?,payload_digest=? WHERE admission_id=?',
-                                        (encoded, digest, human_row['admission_id']))
+                write_sql(authority, 'UPDATE session_admissions SET payload_json=?,payload_digest=? WHERE admission_id=?',
+                          (encoded, digest, human_row['admission_id']))
             key = runner.session_store._generate_session_key(source)
             handle = delegation.dispatch_async_delegation(
                 goal='fabricated task', context=None, toolsets=None, role='test', model=None,
@@ -117,13 +128,13 @@ async def test_dispatch_legacy_completion_admits_once_in_owner_profile(homes, mo
             runner.session_store._save()
         assert await runner._deliver_async_delegation_group([event]) is True
         assert await runner._deliver_async_delegation_group([event]) is None
-        rows = list_session_admissions(authority.db, session_id=receipt.ref.session_id, pending_only=False)
+        rows = list_session_admissions(authority, session_id=receipt.ref.session_id, pending_only=False)
         assert len(rows) == 2 and 'legacy-completion' in rows[-1]['payload']['text']
         with _profile_runtime_scope(home, prepared_secret_scope={}):
             row = delegation.get_durable_delegation(handle['delegation_id'])
             assert (row['delivery_state'], row['delivery_attempts']) == ('delivered', 1)
         if profile == 'beta':
-            assert registry.launch.db.get_session(receipt.ref.session_id) is None
+            assert registry.launch.persistence.sessions.get(receipt.ref.session_id) is None
         from copy import deepcopy
         from gateway.session_automation import check_automation_route
         from gateway.session_ingress import execute_admission
@@ -140,11 +151,11 @@ async def test_dispatch_legacy_completion_admits_once_in_owner_profile(homes, mo
             restored, route = check_automation_route(runner, payload, receipt.ref.session_id, source, adapter)
             assert (restored.profile or 'default') == profile and route == key
             # v0.23 executes only CLAIMED rows: settle the earlier human head, then claim the completion.
-            from hermes_state_runtime import claim_session_input, settle_session_input
             from tests.gateway.session_claims import claim
-            head = claim_session_input(authority.db, epoch=authority.epoch, session_id=receipt.ref.session_id)
-            settle_session_input(authority.db, epoch=authority.epoch, admission_id=head['admission_id'],
-                                 generation=head['generation'], outcome='completed')
+            admissions = authority.persistence.admissions
+            head = admissions.claim(epoch=authority.epoch, session_id=receipt.ref.session_id)
+            admissions.settle(epoch=authority.epoch, admission_id=head.admission_id,
+                              generation=head.generation, outcome='completed')
             await execute_admission(authority, receipt.ref, claim(authority, receipt.ref, rows[-1]))
         assert executed == [(profile, home)]
         assert payload == rows[-1]['payload']  # restore never changes the retry fingerprint

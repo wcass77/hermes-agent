@@ -13,7 +13,8 @@ from persistence.core.errors import AuthorityRefusal
 def owner():
     from hermes_constants import get_hermes_home
     home = get_hermes_home()
-    return SimpleNamespace(instance_id='owned', epoch=1, profile_id='owned-profile',
+    # v1: an authority's profile_id is its profile home path.
+    return SimpleNamespace(instance_id='owned', epoch=1, profile_id=str(home),
                            db=SimpleNamespace(db_path=str(home / 'state.db')))
 
 
