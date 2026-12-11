@@ -62,21 +62,41 @@ migration checks only when the new change affects them.
   This is an affected-system matrix, not a requirement to run every upstream test.
 - The fork matrix is defined in `fork-test-matrix.txt` and run with
   `scripts/run_fork_matrix.sh -j 3 --file-retries 0`. It holds only tests the
-  fork wrote or changed: whole fork-owned files (`[files]`) and fork-added or
-  fork-changed tests inside upstream files (`[nodes]`). After an upstream merge,
-  refresh `[nodes]` by comparing each upstream test file's functions with the
-  new tag, and add new fork test files to `[files]`.
+  fork wrote or changed to check fork behaviour: whole fork-owned files
+  (`[files]`) and fork-added or fork-changed tests inside upstream files
+  (`[nodes]`). Upstream tests the fork changed only for reliability or host
+  isolation go in `[adapted]` and run with their file in the upstream pass.
   On Intel Air use `-j 3`: at `-j 4` under normal host load the gateway-startup
   tests (`test_busy_image_steer.py`, `test_gateway_client_mcp_filters.py`) can
   miss their readiness deadlines; they pass alone and at `-j 3`.
+- Trim the matrix at every upstream update, before the matrix run, so it stays
+  minimal (Willy, December 11, 2026). After the merge, run
+  `python3 scripts/fork_matrix_audit.py --tag <new-tag> --check` and fix all
+  drift: add new fork test files to `[files]`, sort each fork-changed upstream
+  test into `[nodes]` or `[adapted]`, drop entries now identical to the tag,
+  list every fork-changed upstream file in `[upstream-pass]`, and move any test
+  a merge left nested inside another function (pytest never collects it). Then
+  review its trim candidates and the fork tests added since the last update:
+  - delete fork tests whose fork patch was retired (the code they exercise is
+    now identical to the tag) and restore any upstream file the fork had cut
+    tests out of;
+  - restore upstream test files from the tag when the fork's fixture or helper
+    adaptation is no longer needed;
+  - delete duplicate tests and parametrize cases that take the same path to the
+    same outcome as a kept case. Keep boundary cases (private URLs, credential
+    and profile isolation, shell escapes) unless the inputs and path are
+    identical.
+  For each removal, record in the update's receipt the remaining test that
+  covers the behaviour, and report the matrix's before/after test count and run
+  time. Have a second model review the cut in both directions (tests to restore
+  and more to remove) before merging.
 - Run the upstream regression pass separately: upstream tests for every
   fork-modified source plus every file in `[upstream-pass]`. Those files are no
   longer run whole in the fork matrix, so the regression pass must not exclude
   them. Report the two passes separately.
 - Keep fork tests only while they test a fork change. When the fork drops a
-  patch in favour of upstream, delete its fork tests and, where the fork had cut
-  tests out of an upstream file, restore that file from the tag; record the
-  upstream file that now covers the behaviour in `[upstream-pass]`.
+  patch in favour of upstream, record the upstream file that now covers the
+  behaviour in `[upstream-pass]`.
 - Run all blocking static checks. Audit changed dependencies and build affected
   frontend/runtime artifacts. Reuse prior evidence only when its relevant input
   blobs are unchanged and the artifacts remain identifiable and available.

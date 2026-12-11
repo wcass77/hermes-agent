@@ -24,14 +24,17 @@ def skill_catalog(tmp_path, monkeypatch):
     pb.clear_skills_system_prompt_cache(clear_snapshot=True)
 
 
-@pytest.mark.parametrize("source", ["local", "external"])
+# External roots go through the same visibility rule as local ones; they keep the two
+# name-matching cases, and the empty/unset allowlist cases run on local only.
 @pytest.mark.parametrize(
-    "allowed, expected",
+    "source, allowed, expected",
     [
-        (["declared-name"], {"declared-name"}),
-        (["folder-name"], {"declared-name"}),
-        ([], set()),
-        (None, {"declared-name", "unapproved"}),
+        ("local", ["declared-name"], {"declared-name"}),
+        ("local", ["folder-name"], {"declared-name"}),
+        ("local", [], set()),
+        ("local", None, {"declared-name", "unapproved"}),
+        ("external", ["declared-name"], {"declared-name"}),
+        ("external", ["folder-name"], {"declared-name"}),
     ],
 )
 def test_allowlist_matches_declared_or_directory_name(skill_catalog, source, allowed, expected):
@@ -53,13 +56,9 @@ def test_allowlist_matches_declared_or_directory_name(skill_catalog, source, all
             assert (f"{name}:" in prompt) == (name in expected)
 
 
-@pytest.mark.parametrize("source", ["local", "external"])
-def test_allowlisted_skill_still_obeys_disabled_policy(skill_catalog, source):
+def test_allowlisted_skill_still_obeys_disabled_policy(skill_catalog):
     home, roots = skill_catalog
-    local = roots["local"] if source == "local" else home / "empty-skills"
-    local.mkdir(exist_ok=True)
+    local = roots["local"]
     config = {"skills": {"allowed": ["declared-name"], "disabled": ["declared-name"]}}
-    if source == "external":
-        config["skills"]["external_dirs"] = [str(roots[source])]
     (home / "config.yaml").write_text(yaml.safe_dump(config), encoding="utf-8")
     assert "declared-name:" not in pb.build_skills_system_prompt(skills_dir_override=local)

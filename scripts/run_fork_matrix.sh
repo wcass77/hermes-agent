@@ -3,12 +3,14 @@
 #
 # Usage:
 #   scripts/run_fork_matrix.sh [run_tests.sh options]   # e.g. -j 3 --file-retries 0
-#   scripts/run_fork_matrix.sh --list [files|nodes|upstream-pass]
+#   scripts/run_fork_matrix.sh --list [files|nodes|adapted|upstream-pass]
 #
 # The matrix has three sections:
 #   [files]          fork-owned test files, run whole
 #   [nodes]          fork-added or fork-changed tests inside upstream test files,
 #                    run by node id (run_tests.sh turns them into file + -k)
+#   [adapted]        upstream tests the fork changed only for reliability; not
+#                    run here, they run with their file in the upstream pass
 #   [upstream-pass]  upstream test files the fork matrix does not run; the
 #                    upstream regression pass must include them
 # Both runnable sections go through scripts/run_tests.sh, so its per-file
@@ -31,7 +33,7 @@ fi
 missing=0
 while read -r entry; do
   [ -f "$ROOT/${entry%%::*}" ] || { echo "missing: $entry" >&2; missing=1; }
-done < <(section files; section nodes; section upstream-pass)
+done < <(section files; section nodes; section adapted; section upstream-pass)
 [ "$missing" = 0 ] || exit 2
 
 list="$(mktemp)"
