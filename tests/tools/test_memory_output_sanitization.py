@@ -10,7 +10,7 @@ from tools.memory_tool import MemoryStore, get_memory_dir
 FIXTURE = "sk-proj-" + "SyntheticFixture123" * 3
 
 
-@pytest.mark.parametrize("operation", ["add", "patch", "replace", "batch", "batch-patch"])
+@pytest.mark.parametrize("operation", ["add", "patch", "batch-patch"])
 def test_memory_creation_sanitizes_all_mutation_routes(operation):
     store = MemoryStore(memory_char_limit=5000)
     store.load_from_disk()

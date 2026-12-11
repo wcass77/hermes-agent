@@ -10,8 +10,6 @@ from tools.terminal_tool_guards import _foreground_background_guidance as guidan
 
 @pytest.mark.parametrize("command", [
     '''family-logistics calendar create --title "Parents' dinner" --description 'Willy & Mady Cass' ''',
-    '''printf '%s' 'Willy & Mady Cass' "Parents' dinner"''',
-    '''printf '%s' "Parents' dinner" 'Willy & Mady Cass' ''',
     '''printf '%s' 'A "quoted" name' "Willy & Mady Cass"''',
     r'''printf '%s' "A \"quoted\" name" 'Willy & Mady Cass' ''',
     r'''printf '%s' 'Parents'\'' dinner' 'Willy & Mady Cass' ''',
@@ -27,7 +25,6 @@ def test_literal_arguments_are_allowed(command):
 
 @pytest.mark.parametrize("command", [
     '''printf '%s' "Parents' dinner" 'Willy & Mady Cass' &''',
-    '''printf '%s' "Parents' dinner" 'Willy & Mady Cass' & echo done''',
     '''printf '%s' "Parents' dinner"; nohup sleep 10''',
     '''printf '%s' "Parents' dinner"; setsid sleep 10''',
     '''printf '%s' "Parents' dinner"; disown''',

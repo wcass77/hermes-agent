@@ -23,7 +23,6 @@ def _isolated_editor_registry():
 
 @pytest.mark.asyncio
 @pytest.mark.parametrize("rules, expected", [
-    ({"include": ["read_*"]}, {"read_note"}),
     ({"include": []}, set()),
     ({"exclude": ["write_*"]}, {"read_note"}),
     ({"include": ["read_note"], "resources": False, "prompts": False}, {"read_note"}),

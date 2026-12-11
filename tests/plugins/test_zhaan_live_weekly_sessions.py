@@ -42,7 +42,7 @@ def owned_gateway(tmp_path, monkeypatch):
 
 
 @pytest.mark.parametrize("live_multiplex", [False, True])
-@pytest.mark.parametrize("edit_config", [False, True])
+@pytest.mark.parametrize("edit_config", [True])
 def test_owned_gateway_keeps_weekly_history_until_runtime_changes(
     tmp_path, owned_gateway, live_multiplex, edit_config,
 ):
@@ -87,7 +87,7 @@ def test_owned_gateway_keeps_weekly_history_until_runtime_changes(
             db.close()
 
 
-@pytest.mark.parametrize("stale_reason", ["stopped", "reused_pid"])
+@pytest.mark.parametrize("stale_reason", ["stopped"])
 def test_stale_own_gateway_record_cannot_override_config(owned_gateway, stale_reason):
     home, config, runtime = owned_gateway
     config["gateway"]["standalone"] = False

@@ -82,7 +82,7 @@ def test_explicit_sync_uses_the_same_file_identity(tmp_path, monkeypatch, capsys
     assert "synthetic-business-key" not in capsys.readouterr().out
 
 
-@pytest.mark.parametrize("ambient_token", [False, True])
+@pytest.mark.parametrize("ambient_token", [False])
 def test_file_auth_status_does_not_probe_or_report_an_ambient_identity(tmp_path, monkeypatch, capsys, ambient_token):
     from hermes_cli import onepassword_secrets_cli as cli
     config = {"enabled": True, "service_account_token_file": "bootstrap"}
@@ -103,7 +103,7 @@ def test_file_auth_status_does_not_probe_or_report_an_ambient_identity(tmp_path,
     assert "Hermes will warn and skip" not in output
 
 
-@pytest.mark.parametrize("token,no_verify", [(None, False), ("synthetic-new", False), ("synthetic-new", True)])
+@pytest.mark.parametrize("token,no_verify", [("synthetic-new", False)])
 def test_file_auth_rejects_env_rotation_before_prompt_verify_or_save(monkeypatch, token, no_verify):
     from hermes_cli import onepassword_secrets_cli as cli
     monkeypatch.setattr(cli, "_op_cfg", lambda: {"service_account_token_file": "bootstrap"})

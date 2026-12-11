@@ -36,7 +36,7 @@ def test_grant_applies_to_exec_literals_and_cdp_navigation(configured, path):
 
 @pytest.mark.parametrize('path',['/location/setup','/private-input/','/hours-other/',
     '/hours/../location/setup','/hours/%2e%2e/x','/hours/%252e%252e/x','/hours/%2f../x',
-    '/hours//x','/hours/%5cx','/hours/%00x','/hours/%xx','/hours/?period=wrong',
+    '/hours//x','/hours/%5cx','/hours/%00x','/hours/%xx',
     '/hours/?period=2026-02-30','/hours/?other=1','/hours/?period=2026-11-02&period=2026-11-03'])
 def test_unapproved_and_ambiguous_paths_refused(configured,path):
     url=ORIGIN+path

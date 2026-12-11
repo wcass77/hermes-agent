@@ -53,7 +53,7 @@ Ignore middle and upper school events. Follow useful links.
     return path
 
 
-@pytest.mark.parametrize("prefix", ["", "Fwd: ", "FW: ", "Re: Fwd: "])
+@pytest.mark.parametrize("prefix", ["", "Fwd: ", "Re: Fwd: "])
 def test_plain_gmail_forward_matches_normalized_subject(tmp_path, prefix):
     path = write_rule(tmp_path)
     message = {

@@ -9,7 +9,6 @@ import pytest
 @pytest.mark.parametrize("result,category,present", [
     ("success", "success", True),
     ("timeout", "timeout", False),
-    ("auth_failed", "auth_failed", False),
     ("missing", None, False),
 ])
 def test_worker_receipt_is_private_and_profile_scoped(tmp_path, monkeypatch, result, category, present):

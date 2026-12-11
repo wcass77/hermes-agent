@@ -60,6 +60,23 @@ migration checks only when the new change affects them.
   against those frozen inputs, including profile isolation, authentication,
   permissions, ACP tool filtering, plugin APIs, sessions, routing and delivery.
   This is an affected-system matrix, not a requirement to run every upstream test.
+- The fork matrix is defined in `fork-test-matrix.txt` and run with
+  `scripts/run_fork_matrix.sh -j 3 --file-retries 0`. It holds only tests the
+  fork wrote or changed: whole fork-owned files (`[files]`) and fork-added or
+  fork-changed tests inside upstream files (`[nodes]`). After an upstream merge,
+  refresh `[nodes]` by comparing each upstream test file's functions with the
+  new tag, and add new fork test files to `[files]`.
+  On Intel Air use `-j 3`: at `-j 4` under normal host load the gateway-startup
+  tests (`test_busy_image_steer.py`, `test_gateway_client_mcp_filters.py`) can
+  miss their readiness deadlines; they pass alone and at `-j 3`.
+- Run the upstream regression pass separately: upstream tests for every
+  fork-modified source plus every file in `[upstream-pass]`. Those files are no
+  longer run whole in the fork matrix, so the regression pass must not exclude
+  them. Report the two passes separately.
+- Keep fork tests only while they test a fork change. When the fork drops a
+  patch in favour of upstream, delete its fork tests and, where the fork had cut
+  tests out of an upstream file, restore that file from the tag; record the
+  upstream file that now covers the behaviour in `[upstream-pass]`.
 - Run all blocking static checks. Audit changed dependencies and build affected
   frontend/runtime artifacts. Reuse prior evidence only when its relevant input
   blobs are unchanged and the artifacts remain identifiable and available.

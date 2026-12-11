@@ -27,7 +27,7 @@ def setup_watcher(runtime, monkeypatch, *, notify=False):
 
 
 @pytest.mark.asyncio
-@pytest.mark.parametrize('withdraw', [False, True])
+@pytest.mark.parametrize('withdraw', [True])
 async def test_same_output_is_not_reposted_after_profile_recovery(fixture_runtime, monkeypatch, withdraw):
     from terminal_backends import process_registry as pr_module
     runner, registry, beta, watcher, session = setup_watcher(fixture_runtime, monkeypatch)

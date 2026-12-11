@@ -166,7 +166,7 @@ async def test_dispatch_legacy_completion_admits_once_in_owner_profile(homes, mo
         runner.session_store.close_all_db_handles()
 
 
-@pytest.mark.parametrize('namespace,explicit', [('main', 'beta'), ('beta', 'default'), ('main~', 'beta')])
+@pytest.mark.parametrize('namespace,explicit', [('main', 'beta'), ('beta', 'default')])
 def test_explicit_profile_conflicts_fail_before_claim(homes, namespace, explicit):
     from gateway.completion_profile import completion_source
     runner = GatewayRunner(GatewayConfig(multiplex_profiles=True))

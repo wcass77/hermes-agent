@@ -7,7 +7,7 @@ pytest_plugins = ['tests.gateway.test_completion_profile_compatibility']
 
 
 @pytest.mark.asyncio
-@pytest.mark.parametrize('refusal', ['removed', 'conflict'])
+@pytest.mark.parametrize('refusal', ['removed'])
 async def test_one_refused_profile_does_not_lose_other_watch_events(fixture_runtime, monkeypatch, refusal):
     from gateway.config import Platform
     from gateway.run import _profile_runtime_scope

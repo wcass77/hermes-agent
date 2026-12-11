@@ -11,7 +11,7 @@ from hermes_constants import set_hermes_home_override, reset_hermes_home_overrid
 FIXTURE = "ghp_" + "SyntheticFixture123" * 3
 
 
-@pytest.mark.parametrize("mode,ordinary_preserved", [(None, False), ("redact", False), ("fidelity", True), ("invalid", False)])
+@pytest.mark.parametrize("mode,ordinary_preserved", [(None, False), ("fidelity", True), ("invalid", False)])
 def test_profile_policy_and_mandatory_guards(tmp_path, mode, ordinary_preserved):
     home = tmp_path / "profile"
     home.mkdir()

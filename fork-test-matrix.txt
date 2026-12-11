@@ -1,0 +1,149 @@
+# Fork test matrix for wcass77/hermes-agent. Run: scripts/run_fork_matrix.sh -j 3 --file-retries 0
+# Procedure: FORK-UPGRADES.md section 3. Maintain this file when fork tests are added or removed.
+#
+# Rule: the matrix runs only tests the fork wrote or changed. Upstream tests stay out of it;
+# they run in the upstream regression pass (upstream tests for every fork-modified source),
+# which must also include every file in [upstream-pass] below.
+
+[files]
+# Fork-owned test files (absent from the upstream tag), run whole.
+tests/acp_adapter/test_client_mcp_filters.py
+tests/acp_adapter/test_gateway_client_mcp_filters.py
+tests/acp_adapter/test_model_labels.py
+tests/agent/test_onepassword_profile_bootstrap.py
+tests/agent/test_output_policy_boundaries.py
+tests/agent/test_plugin_skill_allowlist_merge.py
+tests/agent/test_skills_prompt_allowlist.py
+tests/agent/test_sol62_codex_resolution.py
+tests/agent/test_steer_images.py
+tests/cron/test_discord_continuable_delivery.py
+tests/cron/test_three_profile_script_receipts.py
+tests/cron/test_worker_credential_diagnostics.py
+tests/cron/test_worker_delivery_preflight_evidence.py
+tests/gateway/test_busy_document_steer.py
+tests/gateway/test_busy_image_steer.py
+tests/gateway/test_completion_legacy_profile.py
+tests/gateway/test_completion_profile_claim_refund.py
+tests/gateway/test_completion_profile_compatibility.py
+tests/gateway/test_discord_processing_reaction_scope.py
+tests/gateway/test_profile_listener_boot_scope.py
+tests/gateway/test_watcher_fallback_phase.py
+tests/gateway/test_watcher_process_retirement.py
+tests/gateway/test_watcher_profile_progress.py
+tests/gateway/test_watch_profile_refusal.py
+tests/hermes_cli/test_multiplex_plugin_listeners.py
+tests/hermes_cli/test_output_policy_exports.py
+tests/hermes_cli/test_secret_source_diagnostics.py
+tests/plugins/test_agentmail_common.py
+tests/plugins/test_zhaan_automated_intake.py
+tests/plugins/test_zhaan_email_rules.py
+tests/plugins/test_zhaan_live_weekly_sessions.py
+tests/plugins/test_zhaan_orchestration.py
+tests/plugins/test_zhaan_profile_runtime.py
+tests/plugins/test_zhaan_source_receipts.py
+tests/tools/test_browser_exact_target.py
+tests/tools/test_browser_private_exceptions.py
+tests/tools/test_memory_output_sanitization.py
+tests/tools/test_output_policy_lifecycle.py
+tests/tools/test_terminal_command_env.py
+tests/tools/test_terminal_quoted_background_guard.py
+tests/tools/test_terminal_spill_publication.py
+
+[nodes]
+# Tests the fork added or changed inside upstream test files. Regenerate the candidate list
+# after an upstream merge by comparing each upstream test file's functions with the tag.
+tests/agent/test_astra_oauth_native_compaction.py::test_capability_and_request_gate_agree
+tests/agent/test_astra_oauth_native_compaction.py::test_sol_request_and_checkpoint_replay_follow_current_gate
+tests/agent/test_image_routing.py::TestBuildNativeContentParts::test_cache_hint_uses_active_backend_without_changing_pixels
+tests/agent/test_skill_utils.py::TestMultiprofileRawConfigCache::test_concurrent_loads_across_evicting_homes_never_raise
+tests/browser/test_browser_supervisor_capture_dispatch.py::test_unbounded_reply_retains_late_attachment_for_consumer_cleanup
+tests/gateway/test_bluebubbles_plugin.py::TestBlueBubblesLinkPreviewAttachments::test_url_with_preview_payloads_is_plain_text
+tests/gateway/test_bluebubbles_plugin.py::TestBlueBubblesLinkPreviewAttachments::test_preview_payload_dropped_beside_real_photo
+tests/gateway/test_bluebubbles_plugin.py::TestBlueBubblesLinkPreviewAttachments::test_plugin_payload_without_url_is_kept
+tests/gateway/test_mirror.py::TestEndedFallbackGuard::test_ended_stale_entry_is_not_mirrored
+tests/gateway/test_mirror.py::TestEndedFallbackGuard::test_ended_newer_entry_does_not_hide_a_live_one
+tests/gateway/test_mirror.py::TestEndedFallbackGuard::test_unknown_session_keeps_legacy_fallback
+tests/gateway/test_mirror.py::TestEndedFallbackGuard::test_unreadable_state_keeps_legacy_fallback
+tests/gateway/test_run_progress_topics.py::test_progress_carries_anchor_for_relay_discord_auto_thread
+tests/gateway/test_run_progress_topics.py::test_discord_truncated_tool_url_links_to_full_destination
+tests/gateway/test_run_progress_topics.py::test_run_agent_queued_message_delivers_first_response_media
+tests/gateway/test_stream_consumer.py::TestSendOrEditMediaStripping::test_initial_content_is_sent_then_replaced_by_streamed_text
+tests/gateway/test_vision_preprocess.py::test_enrich_message_with_vision_exposes_backend_visible_cache_path
+tests/hermes_cli/test_auth_codex_provider.py::test_resolve_codex_runtime_credentials_prefers_pool_over_legacy_singleton
+tests/hermes_cli/test_auth_codex_provider.py::test_resolve_seeds_and_returns_credential_pool_source_from_legacy_state
+tests/hermes_cli/test_auth_codex_provider.py::test_configured_pool_wins_without_touching_a_throttled_singleton
+tests/hermes_cli/test_gateway_restart_loop.py::TestGatewaySelfTargetingGuard::test_stop_allows_outside_gateway
+tests/hermes_cli/test_gateway_service_owner.py::test_refresh_preserves_explicit_external_supervisor_unit
+tests/hermes_cli/test_gateway_service_owner.py::test_external_unit_is_current_without_comparing_generator
+tests/hermes_cli/test_gateway_service.py::TestGatewayStopCleanup::test_stop_only_kills_current_profile_by_default
+tests/hermes_cli/test_gateway_service.py::TestSystemUnitHermesHome::test_system_unit_remaps_caller_home_ld_library_path_components
+tests/hermes_cli/test_skills_config.py::TestIsSkillDisabled::test_allowlist_blocks_unlisted_skill
+tests/hermes_cli/test_skills_config.py::TestAllowedSkillNames::test_missing_allowlist_preserves_opt_out_behavior
+tests/hermes_cli/test_skills_config.py::TestAllowedSkillNames::test_explicit_empty_allowlist_disables_every_skill
+tests/hermes_cli/test_skills_config.py::TestAllowedSkillNames::test_platform_disabled
+tests/hermes_cli/test_skills_config.py::TestAllowedSkillNames::test_env_var_platform
+tests/persistence_sqlite/core/test_fts_runtime_rebuild.py::TestRuntimeFtsRebuild::test_foreign_holder_detection_proc_readlink_deleted_wal
+tests/persistence_sqlite/core/test_write_lock_owner_attribution.py::test_live_writer_in_another_process_is_named_by_pid
+tests/tools/test_browser_use_cli.py::TestBrokenAgentHelpers::test_syntax_error_is_moved_aside_and_reported
+tests/tools/test_browser_use_cli.py::TestBrokenAgentHelpers::test_valid_helpers_are_left_alone
+tests/tools/test_browser_use_cli.py::TestBrokenAgentHelpers::test_null_bytes_are_quarantined
+tests/tools/test_browser_use_cli.py::TestBrokenAgentHelpers::test_repeat_quarantine_never_overwrites_earlier_copy
+tests/tools/test_browser_use_cli.py::TestBrokenAgentHelpers::test_missing_workspace_or_file_is_a_no_op
+tests/tools/test_container_cwd_sanitize.py::TestMountedHostWorkdirMapping::test_mount_root_maps_to_workspace
+tests/tools/test_container_cwd_sanitize.py::TestMountedHostWorkdirMapping::test_mount_child_maps_to_workspace_child
+tests/tools/test_container_cwd_sanitize.py::TestMountedHostWorkdirMapping::test_unrelated_host_path_is_not_mapped
+tests/tools/test_container_cwd_sanitize.py::TestMountedHostWorkdirMapping::test_mapping_requires_enabled_docker_mount
+tests/tools/test_container_cwd_sanitize.py::TestMountedHostWorkdirMapping::test_terminal_maps_explicit_mounted_workdir_before_execution
+tests/tools/test_file_tools_container_config.py::TestFileToolsContainerConfig::test_docker_env_passed
+tests/tools/test_search_files_engine_selection.py::test_failed_filesystem_root_search_explains_scope_and_rejects_partial_results
+tests/tools/test_search_files_engine_selection.py::test_root_search_retains_success_and_bounded_result_classification
+tests/tools/test_skill_manager_tool.py::TestSkillMutationLock::test_concurrent_patches_keep_both_updates
+tests/tools/test_skills_tool_discovery_cache.py::test_allowlist_is_fail_closed_for_newly_installed_skill
+tests/tools/test_tool_result_storage.py::TestRecoveryHint::test_preview_teaches_recovery_not_refetch
+tests/tools/test_tool_result_storage.py::test_first_remote_result_initializes_sandbox_before_advertising_path
+tests/tools/test_tool_result_storage.py::test_lazy_spill_skips_small_and_local_results_and_handles_startup_failure
+
+[upstream-pass]
+# Upstream test files the matrix does not run whole. The upstream regression pass must run
+# them in full: they hold the fork's [nodes] tests or fork-adapted upstream tests.
+tests/acp_adapter/test_session_mcp_policy.py
+tests/agent/test_astra_oauth_native_compaction.py
+tests/agent/test_image_routing.py
+tests/agent/test_skill_utils.py
+tests/browser/test_browser_supervisor_capture_dispatch.py
+tests/cron/test_scheduler.py
+tests/docker/test_container_restart.py
+tests/gateway/test_bluebubbles_plugin.py
+tests/gateway/test_mirror.py
+tests/gateway/test_run_progress_topics.py
+tests/gateway/test_stream_consumer.py
+tests/gateway/test_vision_preprocess.py
+tests/hermes_cli/test_auth_codex_provider.py
+tests/hermes_cli/test_gateway_restart_loop.py
+tests/hermes_cli/test_gateway_service_owner.py
+tests/hermes_cli/test_gateway_service.py
+tests/hermes_cli/test_skills_config.py
+tests/persistence_sqlite/core/test_fts_runtime_rebuild.py
+tests/persistence_sqlite/core/test_write_lock_owner_attribution.py
+tests/tools/test_browser_use_cli.py
+tests/tools/test_container_cwd_sanitize.py
+tests/tools/test_file_tools_container_config.py
+tests/tools/test_search_files_engine_selection.py
+tests/tools/test_skill_manager_tool.py
+tests/tools/test_skills_tool_discovery_cache.py
+tests/tools/test_terminal_pre_guard_deadline.py
+tests/tools/test_tool_result_storage.py
+tests/tui_gateway/test_protocol.py
+tests/tui_gateway/test_tui_gateway_server_deep_truncate.py
+# Upstream files identical to the tag again (fork edits reverted): still exercise fork-modified sources.
+tests/agent/test_context_compressor.py
+tests/tools/test_computer_use.py
+# Upstream coverage for behavior the fork used to patch and now takes from upstream
+# (HEIC cache, held plugin routes, CUA driver override, empty FTS migration, text steer rows,
+# cron script profile secrets).
+tests/gateway/test_media_download_retry.py
+tests/gateway/test_held_route_late_platform.py
+tests/computer_use/test_doctor.py
+tests/persistence_sqlite/core/test_fts_rank_corruption_scope.py
+tests/agent/test_steer.py
+tests/cron/test_cron_no_agent.py

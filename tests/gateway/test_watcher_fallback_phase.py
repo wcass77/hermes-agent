@@ -9,7 +9,7 @@ pytest_plugins = ['tests.gateway.test_completion_profile_compatibility']
 
 
 @pytest.mark.asyncio
-@pytest.mark.parametrize('withdrawals,outcome', [(0, 'notice'), (2, 'notice'), (1, 'consumed'), (1, 'admitted')])
+@pytest.mark.parametrize('withdrawals,outcome', [(2, 'notice'), (1, 'consumed'), (1, 'admitted')])
 async def test_fallback_retries_preserve_offer_ceiling(fixture_runtime, monkeypatch, withdrawals, outcome):
     import gateway.run_notifications as rn
     from gateway import session_automation

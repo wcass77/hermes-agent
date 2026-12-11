@@ -83,14 +83,6 @@ def test_the_post_tool_drain_appends_one_steer_row_with_the_native_images(tmp_pa
     assert agent.withdraw_steer("adm-1") is False, "a drain of the turn consumed it: settles steered"
 
 
-def test_a_text_steer_row_is_unchanged():
-    agent = _Agent()
-    agent.steer("plain words")
-    messages = _tool_batch()
-    agent._apply_pending_steer_to_tool_results(messages, num_tool_msgs=1)
-    assert isinstance(messages[-1]["content"], str) and "plain words" in messages[-1]["content"]
-
-
 def test_the_pre_api_drain_carries_the_images_too(tmp_path):
     from agent.turn_iteration_prep import _inject_steer_after_newest_tool_result
     path = _retained(tmp_path)

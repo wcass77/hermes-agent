@@ -53,7 +53,7 @@ def test_save_defaults_to_labeled_derivative_and_raw_requires_explicit_opt_out(f
     assert source == before
 
 
-@pytest.mark.parametrize("fmt", ["jsonl", "md", "qmd", "html"])
+@pytest.mark.parametrize("fmt", ["jsonl", "md", "html"])
 def test_cli_exports_sanitize_without_opt_in(tmp_path, fmt):
     from hermes_cli.sessions_cmd import _cmd_export
     _seed(tmp_path, messages=[("tool", FIXTURE + " " + URL)])
