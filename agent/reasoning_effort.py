@@ -37,6 +37,9 @@ CODEX_LEGACY_EFFORTS: tuple[str, ...] = ("none", "low", "medium", "high", "xhigh
 CODEX_ASTRA_EFFORTS: tuple[str, ...] = ("low", "medium", "high", "xhigh", "max")
 ASTRA_MODEL_IDS: frozenset[str] = frozenset({"gpt-6-astra", "gpt-6-astra-900k"})
 GPT62_MODEL_IDS: frozenset[str] = frozenset({"gpt-6.2-astra", "gpt-6.2-sol"})
+#: Later wire slugs that take the GPT-6.2 request contract (low..max efforts, no disable) without
+#: GPT-6.2 pricing; Codex catalog 2026-12-11 lists gpt-6.3-astra with low..max like gpt-6.2-astra.
+GPT62_CONTRACT_MODEL_IDS: frozenset[str] = GPT62_MODEL_IDS | {"gpt-6.3-astra"}
 #: GPT-6 Sol/Terra/Luna (the 5.6 successors; ``-pro``/``-900k``/dated snapshots share the prefix).
 GPT6_TIER_PREFIXES: tuple[str, ...] = ("gpt-6-sol", "gpt-6-luna")
 #: GPT-6.1 Sol takes Astra's ``low..max`` ladder (``none`` 400s, live 2026-09-29) without Astra's
@@ -140,9 +143,9 @@ def is_astra_model(model: Optional[str]) -> bool:
 
 
 def is_gpt62_model(model: Optional[str]) -> bool:
-    """A GPT-6.2 wire slug or its Hermes-side ``-900k`` picker alias, with or without ``vendor/``.
+    """A GPT-6.2-contract wire slug (6.2 Sol/Astra, 6.3 Astra) or its ``-900k`` picker alias, with or without ``vendor/``.
     Request-contract checks key off this; pricing keys off the wire slugs in ``GPT62_MODEL_IDS``."""
-    return (model or "").strip().lower().rsplit("/", 1)[-1].removesuffix("-900k") in GPT62_MODEL_IDS
+    return (model or "").strip().lower().rsplit("/", 1)[-1].removesuffix("-900k") in GPT62_CONTRACT_MODEL_IDS
 
 
 def codex_supported_efforts(model: Optional[str]) -> tuple[str, ...]:

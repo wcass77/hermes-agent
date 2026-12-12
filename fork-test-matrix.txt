@@ -17,6 +17,7 @@ tests/agent/test_output_policy_boundaries.py
 tests/agent/test_plugin_skill_allowlist_merge.py
 tests/agent/test_skills_prompt_allowlist.py
 tests/agent/test_sol62_codex_resolution.py
+tests/agent/test_astra63_codex_resolution.py
 tests/agent/test_steer_images.py
 tests/cron/test_discord_continuable_delivery.py
 tests/cron/test_three_profile_script_receipts.py
