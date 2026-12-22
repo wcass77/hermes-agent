@@ -91,6 +91,8 @@ tests/tools/test_tool_result_storage.py::test_first_remote_result_initializes_sa
 tests/tools/test_tool_result_storage.py::test_lazy_spill_skips_small_and_local_results_and_handles_startup_failure
 tests/hermes_cli/test_skills_config.py::TestIsSkillDisabled::test_empty_allowlist_keeps_manual_but_not_managed_guide
 tests/tools/builtin/files/test_cwd.py::test_container_config_forwarding_and_plugin_container_cwd_guard
+tests/gateway/test_docker_vision_retry.py::test_vision_retry
+tests/hermes_cli/test_gateway_cli_commands.py::test_save_on_an_older_gateway_falls_back_only_for_a_plain_json_save
 
 [adapted]
 # Upstream tests the fork changed only to make them reliable or isolated on this host (longer
@@ -106,6 +108,8 @@ tests/persistence_sqlite/core/test_fts_runtime_rebuild.py::TestRuntimeFtsRebuild
 tests/gateway/test_run_progress_topics.py::test_progress_carries_anchor_for_relay_discord_auto_thread
 tests/gateway/test_run_progress_topics.py::test_discord_truncated_tool_url_links_to_full_destination
 tests/gateway/test_run_progress_topics.py::test_run_agent_queued_message_delivers_first_response_media
+tests/acp_adapter/test_session_mcp_ownership.py::test_editor_mcp_change_requires_control_in_the_owning_profile
+tests/scripts/test_bundle_native.py::test_native_dispatch_child_environment
 
 [upstream-pass]
 # Upstream test files the matrix does not run whole. The upstream regression pass must run
@@ -153,3 +157,7 @@ tests/cron/test_cron_no_agent.py
 # v1.0.8: upstream now owns GPT-6.3 Astra / Codex native compaction and Docker env for file tools.
 tests/agent/test_gpt63_astra_persistent_mode.py
 tests/agent/test_native_compaction.py
+tests/acp_adapter/test_session_mcp_ownership.py
+tests/gateway/test_docker_vision_retry.py
+tests/hermes_cli/test_gateway_cli_commands.py
+tests/scripts/test_bundle_native.py
