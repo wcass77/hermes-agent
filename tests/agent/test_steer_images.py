@@ -84,13 +84,12 @@ def test_the_post_tool_drain_appends_one_steer_row_with_the_native_images(tmp_pa
 
 
 def test_the_pre_api_drain_carries_the_images_too(tmp_path):
-    from agent.turn_iteration_prep import _inject_steer_after_newest_tool_result
+    from agent.turn_iteration_prep import _deliver_pending_steer_at_tool_tail
     path = _retained(tmp_path)
     agent = _Agent()
     agent.steer("see this", ticket="adm-1", images=[path])
     messages = _tool_batch()
-    text, images = agent._drain_pending_steer_content()
-    _inject_steer_after_newest_tool_result(agent, messages, text, images=images)
+    assert _deliver_pending_steer_at_tool_tail(agent, messages) is True
     assert messages[-1]["display_kind"] == STEER_DISPLAY_KIND
     assert [part["type"] for part in messages[-1]["content"]] == ["text", "image_url"]
 

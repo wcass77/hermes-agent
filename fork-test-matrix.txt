@@ -17,7 +17,6 @@ tests/agent/test_output_policy_boundaries.py
 tests/agent/test_plugin_skill_allowlist_merge.py
 tests/agent/test_skills_prompt_allowlist.py
 tests/agent/test_sol62_codex_resolution.py
-tests/agent/test_astra63_codex_resolution.py
 tests/agent/test_steer_images.py
 tests/cron/test_discord_continuable_delivery.py
 tests/cron/test_three_profile_script_receipts.py
@@ -45,6 +44,7 @@ tests/plugins/test_zhaan_orchestration.py
 tests/plugins/test_zhaan_profile_runtime.py
 tests/plugins/test_zhaan_source_receipts.py
 tests/test_local_session_routing.py
+tests/tools/builtin/files/test_search_root_guard.py
 tests/tools/test_browser_exact_target.py
 tests/tools/test_browser_private_exceptions.py
 tests/tools/test_memory_output_sanitization.py
@@ -56,8 +56,6 @@ tests/tools/test_terminal_spill_publication.py
 [nodes]
 # Tests the fork added or changed inside upstream test files. Check with
 # scripts/fork_matrix_audit.py --tag <tag> after every upstream merge.
-tests/agent/test_astra_oauth_native_compaction.py::test_capability_and_request_gate_agree
-tests/agent/test_astra_oauth_native_compaction.py::test_sol_request_and_checkpoint_replay_follow_current_gate
 tests/agent/test_image_routing.py::TestBuildNativeContentParts::test_cache_hint_uses_active_backend_without_changing_pixels
 tests/gateway/test_bluebubbles_plugin.py::TestBlueBubblesLinkPreviewAttachments::test_url_with_preview_payloads_is_plain_text
 tests/gateway/test_bluebubbles_plugin.py::TestBlueBubblesLinkPreviewAttachments::test_preview_payload_dropped_beside_real_photo
@@ -87,9 +85,6 @@ tests/tools/test_container_cwd_sanitize.py::TestMountedHostWorkdirMapping::test_
 tests/tools/test_container_cwd_sanitize.py::TestMountedHostWorkdirMapping::test_unrelated_host_path_is_not_mapped
 tests/tools/test_container_cwd_sanitize.py::TestMountedHostWorkdirMapping::test_mapping_requires_enabled_docker_mount
 tests/tools/test_container_cwd_sanitize.py::TestMountedHostWorkdirMapping::test_terminal_maps_explicit_mounted_workdir_before_execution
-tests/tools/test_file_tools_container_config.py::TestFileToolsContainerConfig::test_docker_env_passed
-tests/tools/test_search_files_engine_selection.py::test_failed_filesystem_root_search_explains_scope_and_rejects_partial_results
-tests/tools/test_search_files_engine_selection.py::test_root_search_retains_success_and_bounded_result_classification
 tests/tools/test_skills_tool_discovery_cache.py::test_allowlist_is_fail_closed_for_newly_installed_skill
 tests/tools/test_tool_result_storage.py::TestRecoveryHint::test_preview_teaches_recovery_not_refetch
 tests/tools/test_tool_result_storage.py::test_first_remote_result_initializes_sandbox_before_advertising_path
@@ -101,7 +96,6 @@ tests/tools/test_tool_result_storage.py::test_lazy_spill_skips_small_and_local_r
 # They test upstream behaviour, so the fork matrix does not run them; they run with their whole
 # file in the upstream pass. The audit accepts them as deliberate; recheck each on upgrade.
 tests/tools/test_skill_manager_tool.py::TestSkillMutationLock::test_concurrent_patches_keep_both_updates
-tests/agent/test_skill_utils.py::TestMultiprofileRawConfigCache::test_concurrent_loads_across_evicting_homes_never_raise
 tests/browser/test_browser_supervisor_capture_dispatch.py::test_unbounded_reply_retains_late_attachment_for_consumer_cleanup
 tests/hermes_cli/test_gateway_restart_loop.py::TestGatewaySelfTargetingGuard::test_stop_allows_outside_gateway
 tests/hermes_cli/test_gateway_service.py::TestGatewayStopCleanup::test_stop_only_kills_current_profile_by_default
@@ -135,8 +129,6 @@ tests/persistence_sqlite/core/test_fts_runtime_rebuild.py
 tests/persistence_sqlite/core/test_write_lock_owner_attribution.py
 tests/tools/test_browser_use_cli.py
 tests/tools/test_container_cwd_sanitize.py
-tests/tools/test_file_tools_container_config.py
-tests/tools/test_search_files_engine_selection.py
 tests/tools/test_skill_manager_tool.py
 tests/tools/test_skills_tool_discovery_cache.py
 tests/tools/test_terminal_pre_guard_deadline.py
@@ -155,3 +147,6 @@ tests/computer_use/test_doctor.py
 tests/persistence_sqlite/core/test_fts_rank_corruption_scope.py
 tests/agent/test_steer.py
 tests/cron/test_cron_no_agent.py
+# v1.0.8: upstream now owns GPT-6.3 Astra / Codex native compaction and Docker env for file tools.
+tests/agent/test_gpt63_astra_persistent_mode.py
+tests/agent/test_native_compaction.py

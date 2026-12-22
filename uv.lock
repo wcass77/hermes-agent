@@ -2521,7 +2521,7 @@ requires-dist = [
     { name = "python-telegram-bot", extras = ["webhooks"], marker = "extra == 'termux'", specifier = "==22.8" },
     { name = "pywin32", marker = "python_full_version >= '3.14' and sys_platform == 'win32'", specifier = ">=306,<312" },
     { name = "pywinpty", marker = "python_full_version >= '3.14' and sys_platform == 'win32'", specifier = ">=3.1.2,<4" },
-    { name = "pyyaml", marker = "python_full_version >= '3.14'", specifier = "==6.0.3" },
+    { name = "pyyaml", marker = "python_full_version >= '3.14'", specifier = "==6.0.4" },
     { name = "qrcode", marker = "python_full_version >= '3.14'", specifier = "==7.4.2" },
     { name = "qrcode", marker = "extra == 'feishu'", specifier = "==7.4.2" },
     { name = "qrcode", marker = "extra == 'messaging'", specifier = "==7.4.2" },

@@ -36,7 +36,7 @@ def fidelity_home(tmp_path, monkeypatch):
 def test_ordinary_fixture_survives_file_terminal_spill_and_private_session(fidelity_home, tmp_path):
     from agent.redact import RedactingFormatter, register_vault_redaction_value
     from hermes_state import SessionDB
-    from tools import file_tools
+    from tools.builtin.files import tool as file_tools
     from tools.registry import registry
     from tools.terminal_tool_result import finalize_foreground_result
 
