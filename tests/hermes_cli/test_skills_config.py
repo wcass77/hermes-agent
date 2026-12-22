@@ -51,6 +51,16 @@ class TestIsSkillDisabled:
         assert _is_skill_disabled("new-upstream-skill") is True
 
     @patch("hermes_cli.config.load_config")
+    def test_empty_allowlist_keeps_manual_but_not_managed_guide(self, mock_load):
+        # Fork: the essential exception covers the local operating manual, never a managed guide.
+        mock_load.return_value = {"skills": {"allowed": []}}
+        from tools.skills_tool import _is_skill_disabled
+        assert _is_skill_disabled("hermes-agent") is False
+        assert _is_skill_disabled("gateway:hermes-agent", "hermes-agent", essential_exempt=False) is True
+        mock_load.return_value = {"skills": {"allowed": ["hermes-agent"]}}
+        assert _is_skill_disabled("gateway:hermes-agent", "hermes-agent", essential_exempt=False) is False
+
+    @patch("hermes_cli.config.load_config")
     def test_platform_disabled(self, mock_load):
         mock_load.return_value = {"skills": {
             "disabled": ["a/one"],
@@ -79,15 +89,13 @@ class TestAllowedSkillNames:
     def test_missing_allowlist_preserves_opt_out_behavior(self, tmp_path, monkeypatch):
         (tmp_path / "config.yaml").write_text("skills:\n  disabled: []\n")
         monkeypatch.setenv("HERMES_HOME", str(tmp_path))
-        from agent.skill_utils import _raw_config_cache_clear, get_allowed_skill_names
-        _raw_config_cache_clear()
+        from agent.skill_utils import get_allowed_skill_names
         assert get_allowed_skill_names() is None
 
     def test_explicit_empty_allowlist_disables_every_skill(self, tmp_path, monkeypatch):
         (tmp_path / "config.yaml").write_text("skills:\n  allowed: []\n")
         monkeypatch.setenv("HERMES_HOME", str(tmp_path))
-        from agent.skill_utils import _raw_config_cache_clear, get_allowed_skill_names, is_skill_enabled
-        _raw_config_cache_clear()
+        from agent.skill_utils import get_allowed_skill_names, is_skill_enabled
         assert get_allowed_skill_names() == set()
         assert is_skill_enabled("anything") is False
 

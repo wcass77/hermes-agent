@@ -1143,7 +1143,8 @@ def _content_text_size(content) -> int:
     return len(content or "")
 
 
-def _spill_largest_text_part(parts: list, tool_use_id: str, env, config: BudgetConfig) -> tuple[list, int]:
+def _spill_largest_text_part(parts: list, tool_use_id: str, env, config: BudgetConfig,
+                             task_id: str | None = None) -> tuple[list, int]:
     """Persist the largest non-persisted text part of a multimodal list; ``(new parts, chars saved)``."""
     texts = [(i, p["text"]) for i, p in enumerate(parts) if isinstance(p, dict) and p.get("type") == "text"
              and isinstance(p.get("text"), str) and PERSISTED_OUTPUT_TAG not in p["text"]]
@@ -1151,7 +1152,8 @@ def _spill_largest_text_part(parts: list, tool_use_id: str, env, config: BudgetC
         return parts, 0
     idx, text = max(texts, key=lambda t: len(t[1]))
     replacement = maybe_persist_tool_result(content=text, tool_name=_BUDGET_TOOL_NAME,
-                                            tool_use_id=f"{tool_use_id}_part{idx}", env=env, config=config, threshold=0)
+                                            tool_use_id=f"{tool_use_id}_part{idx}", env=env, config=config, threshold=0,
+                                            task_id=task_id)
     if replacement == text:
         return parts, 0
     return [*parts[:idx], {**parts[idx], "text": replacement}, *parts[idx + 1:]], len(text) - len(replacement)
@@ -1179,7 +1181,7 @@ def enforce_turn_budget(tool_messages: list[dict], env=None,
         content = tool_messages[idx]["content"]
         tool_use_id = tool_messages[idx].get("tool_call_id", f"budget_{idx}")
         if isinstance(content, list):
-            parts, saved = _spill_largest_text_part(content, tool_use_id, env, config)
+            parts, saved = _spill_largest_text_part(content, tool_use_id, env, config, task_id=task_id)
             if saved:
                 total_size -= saved
                 tool_messages[idx]["content"] = parts

@@ -72,6 +72,7 @@ class TestMountedHostWorkdirMapping:
             cwd="/workspace",
             host_cwd=config["host_cwd"],
             effective_timeout=180,
+            backends=frozenset({"docker"}),
         )
         captured = {}
         monkeypatch.setattr(tt, "_plan_execution", lambda *args, **kwargs: plan)

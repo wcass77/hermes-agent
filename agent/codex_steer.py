@@ -34,13 +34,13 @@ def _lock(agent):
     return _ic_lock(agent, "_pending_steer_lock")
 
 
-def codex_steer(agent, text: str, ticket, images: tuple) -> bool:
+def codex_steer(agent, text: str, ticket, images: tuple, voice=None) -> bool:
     """``AIAgent.steer`` under ``api_mode == "codex_app_server"``: buffered, sent by the sender."""
     from agent.interrupt_control import SteerPart, _ic_lock, _set_steer_parts, _steer_parts
     with _ic_lock(agent, "_pending_redirect_lock"):
         if agent._interrupt_requested:
             return False
-    part = SteerPart(ticket, text, None, tuple(images or ()))
+    part = SteerPart(ticket, text, voice, tuple(images or ()))
     with _lock(agent):
         _set_steer_parts(agent, _steer_parts(agent) + [part])
         if vars(agent).get("_codex_steer_live"):

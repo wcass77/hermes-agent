@@ -36,7 +36,7 @@ class RecordingEnvironment:
 def test_failed_filesystem_root_search_explains_scope_and_rejects_partial_results(roots):
     # The root guard runs after ripgrep returns, the same way for either sort order.
     env = RecordingEnvironment(rg_output='/repo/partial.py\n', rg_code=2)
-    result = ShellFileOperations(env)._search_files('*.py', roots, 50, 0, 'discovery')
+    result = ShellFileOperations(env).searcher._search_files('*.py', roots, 50, 0, 'discovery')
 
     assert 'filesystem-root' in result.error.lower()
     assert 'exit 2' in result.error
@@ -52,7 +52,7 @@ def test_failed_filesystem_root_search_explains_scope_and_rejects_partial_result
 ])
 def test_root_search_retains_success_and_bounded_result_classification(code, output, expected_count):
     env = RecordingEnvironment(rg_output=output, rg_code=code)
-    result = ShellFileOperations(env)._search_files('*.py', '/', 1, 0, 'discovery')
+    result = ShellFileOperations(env).searcher._search_files('*.py', '/', 1, 0, 'discovery')
 
     assert result.error is None
     assert result.total_count == expected_count

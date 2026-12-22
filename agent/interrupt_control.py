@@ -467,7 +467,7 @@ class InterruptControlMixin:
             return False
         if getattr(self, "api_mode", None) == "codex_app_server":
             from agent.codex_steer import codex_steer
-            return codex_steer(self, cleaned, ticket, images)
+            return codex_steer(self, cleaned, ticket, images, voice)
         with _ic_lock(self, "_pending_steer_lock"):
             _set_steer_parts(self, _steer_parts(self) + [SteerPart(ticket, cleaned, voice, images)])
         # The turn no longer ran on its own (first-task-done detection reads this off the result).

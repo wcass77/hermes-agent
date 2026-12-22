@@ -1371,11 +1371,11 @@ class Searcher:
                 for f in all_files]
         bounded_sigpipe = result.exit_code == 141 and len(all_files) >= fetch_limit
         if result.exit_code not in {0, 1, 124} and not bounded_sigpipe:
-            from terminal_backends.local import LocalEnvironment
-
-            path_module = os.path if isinstance(self.env, LocalEnvironment) else posixpath
+            # Fork: a failed walk of a filesystem root is explained, never returned as complete.
+            env = self.shell.env
+            path_module = os.path if env_uses_host_filesystem(env) else posixpath
             normalized_roots = [
-                _normalized_filename_search_root(self.env, root, self.cwd) for root in roots]
+                _normalized_filename_search_root(env, root, self.shell.init_cwd) for root in roots]
             if any(path_module.dirname(root) == root for root in normalized_roots):
                 return SearchResult(error=(
                     f"Filesystem-root filename search could not complete (ripgrep exit {result.exit_code}). "

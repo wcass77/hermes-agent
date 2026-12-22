@@ -47,7 +47,7 @@ async def test_fallback_retries_preserve_offer_ceiling(fixture_runtime, monkeypa
     monkeypatch.setattr(runner, '_send_watcher_message', notice)
     monkeypatch.setattr(pr_module.process_registry, 'is_completion_consumed', lambda sid: resumed and outcome == 'consumed')
     monkeypatch.setattr(session_automation, 'completion_admission',
-                        lambda runner, evt: {'admission_id': 'fabricated-lost-ack'} if resumed and outcome == 'admitted' else None)
+                        lambda runner, evt, route=None: {'admission_id': 'fabricated-lost-ack'} if resumed and outcome == 'admitted' else None)
     enqueue = AsyncMock(wraps=runner._enqueue_process_completion_notification)
     monkeypatch.setattr(runner, '_enqueue_process_completion_notification', enqueue)
     runner._completion_notification_batch_window = 0

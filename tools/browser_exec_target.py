@@ -82,9 +82,9 @@ def install_admission(supervisor: Any, task_id: Optional[str]) -> None:
 def begin(env: dict, task_id: Optional[str], route_key: str) -> str:
     """Arm the harness hook for one call (caller holds ``task_lock``); returns the private report path."""
     task, st = _task(task_id), state(route_key)
+    report_dir = tempfile.mkdtemp(prefix="hermes-bu-target-")  # fork: a failed mkdtemp leaves admission intact
     with _lock:
         task["in_flight"] += 1
-    report_dir = tempfile.mkdtemp(prefix="hermes-bu-target-")
     path = os.path.join(report_dir, "report.json")
     env[REPORT_ENV] = path
     if st["expected"]:  # also after a refusal: only an explicit tab selection may proceed

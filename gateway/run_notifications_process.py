@@ -21,7 +21,8 @@ def retry_process_watcher(method):
     """Retry this watcher's poll loop with the same cursor and completion budget."""
     @wraps(method)
     async def retry(runner, watcher):
-        progress = ProcessWatcherProgress(retry_interval=watcher['check_interval'])
+        # A refused scope returns before polling, so a watcher without an interval still ends cleanly.
+        progress = ProcessWatcherProgress(retry_interval=watcher.get('check_interval') or 0)
         attempt = 0
         while True:
             try:
@@ -35,6 +36,6 @@ def retry_process_watcher(method):
                 attempt += 1
                 logger.warning('Process watcher profile unresolved; retaining watcher for retry: %s', exc)
                 await asyncio.sleep(jittered_backoff(
-                    attempt, base_delay=max(watcher['check_interval'], 1) * 2,
+                    attempt, base_delay=max(watcher.get('check_interval') or 0, 1) * 2,
                     max_delay=_COMPLETION_INJECTION_RETRY_MAX_DELAY, jitter_ratio=0.0))
     return retry

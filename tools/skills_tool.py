@@ -360,11 +360,14 @@ def _parse_tags(tags_value) -> list[str]:
     return [t.strip().strip("\"'") for t in tags_value.split(",") if t.strip()]
 
 
-def _is_skill_disabled(*names: str, platform: str | None = None) -> bool:
-    """Apply the profile allowlist and disabled names to declared and qualified names."""
+def _is_skill_disabled(*names: str, platform: str | None = None, essential_exempt: bool = True) -> bool:
+    """Apply the profile allowlist and disabled names to declared and qualified names.
+
+    Fork: the essential exception belongs to the local operating manual; managed gateway
+    guides pass ``essential_exempt=False`` so a same-named guide follows ordinary policy."""
     from agent.skill_utils import ESSENTIAL_SKILLS, parse_config_string_list
     from hermes_cli.config import load_config
-    if any(name in ESSENTIAL_SKILLS for name in names):
+    if essential_exempt and any(name in ESSENTIAL_SKILLS for name in names):
         return False
     skills_cfg = load_config().get("skills", {}) or {}
     allowed = skills_cfg.get("allowed")
@@ -379,6 +382,13 @@ def _is_skill_disabled(*names: str, platform: str | None = None) -> bool:
     if resolved_platform:
         disabled.update(parse_config_string_list(cfg_get(skills_cfg, "platform_disabled", resolved_platform)))
     return bool(set(names).intersection(disabled))
+
+
+def skill_policy_signature_names(disabled: set, allowed: set | None) -> set:
+    """Fork: the disabled names plus the allowlist, with an absent allowlist distinct from an empty one."""
+    if allowed is None:
+        return set(disabled)
+    return set(disabled) | {"__allowlist__"} | {f"__allowed__:{name}" for name in allowed}
 
 
 def skill_search_dirs() -> tuple[list[tuple[int, Path]], Path]:
@@ -402,7 +412,7 @@ def _skill_catalog(*, skip_disabled: bool = False, include_hidden: bool = False)
     disabled = set() if skip_disabled else _get_disabled_skill_names()
     allowed = None if skip_disabled else _get_allowed_skill_names()
     roots, _ = skill_search_dirs()
-    signature = _skills_scan_signature([d for _t, d in roots], disabled | ({f"__allowed__:{name}" for name in allowed} if allowed is not None else set()))
+    signature = _skills_scan_signature([d for _t, d in roots], skill_policy_signature_names(disabled, allowed))
     now = time.monotonic()
     cached = _SKILLS_CACHE.get(cache_key)
     if cached is not None and cached[0] == signature and (now - cached[1]) < _SKILLS_CACHE_TTL_SECONDS:
@@ -510,7 +520,7 @@ def skills_list(category: str | None = None, task_id: str | None = None) -> str:
             logger.debug("Plugin skill listing failed", exc_info=True)
         try:
             if managed := [row for row in list_gateway_skills()  # fork: profile allowlist gates guides too
-                           if not _is_skill_disabled(row["name"], row["name"].split(":", 1)[-1])]:
+                           if not _is_skill_disabled(row["name"], row["name"].split(":", 1)[-1], essential_exempt=False)]:
                 managed_names = {row["name"] for row in managed}
                 all_skills = [s for s in all_skills if s.get("name") not in managed_names] + managed
         except Exception:
@@ -543,7 +553,7 @@ def _legacy_portable_skill_name(pm, namespace, bare):
 
 
 def _resolve_qualified_skill(name, file_path, task_id, preprocess):
-    if name.startswith("gateway:") and _is_skill_disabled(name, name.split(":", 1)[-1]):
+    if name.startswith("gateway:") and _is_skill_disabled(name, name.split(":", 1)[-1], essential_exempt=False):
         return None, None  # fork: a guide outside the profile allowlist is not served
     if (managed := resolve_gateway_skill_view(name, file_path)) is not None:
         return managed, None

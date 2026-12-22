@@ -1225,9 +1225,9 @@ def browser_exec(code: str, session: str = "", timeout_s: int = _DEFAULT_TIMEOUT
             return {"error_result": tool_error(
                 f"Nothing was run: {exc}. Retry the same call in a few seconds.", retryable=True)}
         try:  # from here on the lease and this call's registration are released however setup ends
+            register_driven_daemon(daemon, harness_owner(env))  # before arming: a failed arm still releases it evenly
             # Fork: armed only once this call owns the harness, so a refused call leaves no target report.
             supervisor_box[0], target_report = _arm_exact_target(env, task_id, route_key, exact_target)
-            register_driven_daemon(daemon, harness_owner(env))
             if daemon[-1] not in _UNEXPIRED_DAEMON_NAMES:  # its idle expiry runs on the janitor, on every route
                 session_lifecycle.start_cleanup_thread()
             targets_log = _create_targets_log()

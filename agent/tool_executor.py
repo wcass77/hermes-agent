@@ -1169,7 +1169,7 @@ def _spill_tool_result(ref: _ToolCallRef, result, budget: BudgetConfig):
     """``result`` with its oversized text spilled to a file, a preview in its place."""
     env = result_environment(ref.task_id)
     if _is_multimodal_tool_result(result):
-        return _persist_multimodal_text_parts(result, ref.name, ref.call_id, env, budget)
+        return _persist_multimodal_text_parts(result, ref.name, ref.call_id, env, budget, task_id=ref.task_id)
     return maybe_persist_tool_result(content=result, tool_name=ref.name, tool_use_id=ref.call_id, env=env, config=budget,
                                      task_id=ref.task_id)
 
@@ -1189,7 +1189,8 @@ def _tool_result_row(agent, ref: _ToolCallRef, spilled, subdir_hints: str, facts
     )
 
 
-def _persist_multimodal_text_parts(result: dict, tool_name: str, tool_call_id: str, env, budget: BudgetConfig) -> dict:
+def _persist_multimodal_text_parts(result: dict, tool_name: str, tool_call_id: str, env, budget: BudgetConfig,
+                                   task_id: str | None = None) -> dict:
     """Spill oversized TEXT parts of a multimodal envelope through the same persistence policy as
     string results (#95429). A ``browser_exec`` call that captured a screenshot bakes its full
     stdout into the envelope's text part, which used to bypass ``maybe_persist_tool_result``
@@ -1203,7 +1204,7 @@ def _persist_multimodal_text_parts(result: dict, tool_name: str, tool_call_id: s
             # One spill file per part: a second oversized part under the same id would overwrite the first's file.
             part_id = tool_call_id if not spilled else f"{tool_call_id}_part{spilled}"
             replaced = maybe_persist_tool_result(content=text, tool_name=tool_name, tool_use_id=part_id,
-                                                 env=env, config=budget)
+                                                 env=env, config=budget, task_id=task_id)
             if replaced != text:
                 part = {**part, "text": replaced}
                 first_replacement = first_replacement or replaced

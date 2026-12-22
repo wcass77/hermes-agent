@@ -219,7 +219,7 @@ async def test_a_photo_in_transfer_keeps_its_retained_bytes_held(monkeypatch, tm
     held = []
 
     def probe(runner, agent):
-        path = agent._pending_steer_parts[0][2][0]
+        path = agent._pending_steer_parts[0].images[0]
         store = (active_authority(runner) or runner.session_authority).persistence
         release_unheld_media(store, [{"path": path, "sha256": Path(path).parent.name}], retain_history=False)
         held.append(Path(path).is_file())

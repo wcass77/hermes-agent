@@ -1928,7 +1928,7 @@ class GatewayNotificationsMixin(GatewayUpdateNotificationsMixin, GatewayNotifica
         async with scope:
             await self._watch_process(watcher, progress)
 
-    async def _watch_process(self, watcher: dict, progress: ProcessWatcherProgress) -> None:
+    async def _watch_process(self, watcher: dict, progress: Optional[ProcessWatcherProgress] = None) -> None:
         """Poll a background process and push updates until it exits. Mode
         (``display.background_process_notifications``): concise (default one-liner; failures append
         the output tail) / all (running updates + final raw) / result (final raw) / error (final raw
@@ -1938,6 +1938,8 @@ class GatewayNotificationsMixin(GatewayUpdateNotificationsMixin, GatewayNotifica
         from gateway.session_finite import held_for_finite_turn
         session_id = watcher["session_id"]
         interval = watcher["check_interval"]
+        if progress is None:  # fork: a direct caller keeps upstream's one-argument form
+            progress = ProcessWatcherProgress(retry_interval=interval)
         platform_name = watcher.get("platform", "")
         chat_id = watcher.get("chat_id", "")
         thread_id = watcher.get("thread_id", "")

@@ -89,6 +89,8 @@ tests/tools/test_skills_tool_discovery_cache.py::test_allowlist_is_fail_closed_f
 tests/tools/test_tool_result_storage.py::TestRecoveryHint::test_preview_teaches_recovery_not_refetch
 tests/tools/test_tool_result_storage.py::test_first_remote_result_initializes_sandbox_before_advertising_path
 tests/tools/test_tool_result_storage.py::test_lazy_spill_skips_small_and_local_results_and_handles_startup_failure
+tests/hermes_cli/test_skills_config.py::TestIsSkillDisabled::test_empty_allowlist_keeps_manual_but_not_managed_guide
+tests/tools/builtin/files/test_cwd.py::test_container_config_forwarding_and_plugin_container_cwd_guard
 
 [adapted]
 # Upstream tests the fork changed only to make them reliable or isolated on this host (longer
@@ -127,6 +129,7 @@ tests/hermes_cli/test_gateway_service.py
 tests/hermes_cli/test_skills_config.py
 tests/persistence_sqlite/core/test_fts_runtime_rebuild.py
 tests/persistence_sqlite/core/test_write_lock_owner_attribution.py
+tests/tools/builtin/files/test_cwd.py
 tests/tools/test_browser_use_cli.py
 tests/tools/test_container_cwd_sanitize.py
 tests/tools/test_skill_manager_tool.py

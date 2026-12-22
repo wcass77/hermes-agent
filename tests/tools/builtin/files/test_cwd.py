@@ -216,6 +216,7 @@ def test_container_config_forwarding_and_plugin_container_cwd_guard(tmp_path, mo
     write_cfg({
         "backend": "docker", "docker_image": "python:3.12", "cwd": "/workspace",
         "docker_mount_cwd_to_workspace": True, "timeout": 30,
+        "docker_env": {"STATIC_SETTING": "configured"},  # fork: literal docker_env reaches file containers
     })
     with patch("terminal_backends.backends._create_environment", side_effect=fake_create), \
          patch.object(terminal_tool, "_active_environments", {}), \
@@ -223,6 +224,7 @@ def test_container_config_forwarding_and_plugin_container_cwd_guard(tmp_path, mo
         clear_file_ops_cache("t-cfg")
         file_tools._get_file_ops(task_id="t-cfg")
         assert captured.get("container_config", {}).get("docker_mount_cwd_to_workspace") is True
+        assert captured.get("container_config", {}).get("docker_env") == {"STATIC_SETTING": "configured"}
 
         # CWD-only task override keeps its cwd even when env_type matches default.
         monkeypatch.setenv("TERMINAL_ENV", "local")

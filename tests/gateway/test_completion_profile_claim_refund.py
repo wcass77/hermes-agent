@@ -41,8 +41,8 @@ async def test_late_refusal_does_not_spend_primary_attempt(fixture_runtime, monk
         evt = seed_event(key, owner, 'fabricated-primary-control')
     preflight = runner._preflight_completion_delivery
     held = []
-    async def withdraw_after_claim(event):
-        claim = await preflight(event)
+    async def withdraw_after_claim(event, claim=None):
+        claim = await preflight(event, claim)
         assert claim.claim_id and claim.proceed
         held.append(registry.remove(beta))
         return claim
