@@ -13,6 +13,9 @@ from contextlib import contextmanager
 from pathlib import Path
 from typing import Any, Optional
 
+from terminal_backends.credential_files import to_agent_visible_cache_path
+from tools.user_device.routes import current_machine_shell
+
 logger = logging.getLogger("tools.terminal_tool")
 
 
@@ -213,14 +216,18 @@ def _redact_spill_file(path, total_chars, command, *, env=None,
         with _quiet("spill unlink"):
             Path(path).unlink()
         return [("truncation_note", "Output capture is unavailable; spill redaction failed.")]
-    try:
-        publish = getattr(env, "publish_output_file", None)
-        if callable(publish):
+    publish = getattr(env, "publish_output_file", None)
+    if callable(publish):
+        # Fork: the environment publishes the capture where the agent can read it.
+        try:
             path = publish(path)
-    except Exception:
-        logger.debug("spill publication failed; dropping spill handle", exc_info=True)
-        return [("output_total_chars", total_chars),
-                ("truncation_note", "Output capture is unavailable inside the terminal environment.")]
+        except Exception:
+            logger.debug("spill publication failed; dropping spill handle", exc_info=True)
+            return [("output_total_chars", total_chars),
+                    ("truncation_note", "Output capture is unavailable inside the terminal environment.")]
+    elif not to_agent_visible_cache_path(path, host_spill=True):
+        return [("output_total_chars", total_chars), ("truncation_note",
+                "Output exceeded the capture window (head+tail shown). Full output unavailable in this sandbox.")]
     saved = "Full output" if capture_complete else "An incomplete output capture"
     note = ("Output exceeded the capture window (head+tail shown). "
             f"{saved} saved to {path} (command produced {total_chars:,} chars). "
@@ -257,10 +264,14 @@ def finalize_foreground_result(
     # for every later command). Prefer the result's own cwd; env.cwd is shared
     # mutable compat state kept as fallback for third-party providers.
     observed_cwd = None
-    if (result or {}).get("cwd_observed"):
+    if (result or {}).get("cwd_observed") and (result or {}).get("cwd_accepted", True):
         observed_cwd = (result or {}).get("cwd") or getattr(env, "cwd", None)
     if not workdir and observed_cwd:
-        record_session_cwd(session_key, observed_cwd)
+        shell = current_machine_shell.get()
+        if shell and shell.env_task == task_id:
+            shell.record_cwd(session_key, observed_cwd)
+        else:
+            record_session_cwd(session_key, observed_cwd)
 
     output = result.get("output", "")
     returncode = result.get("returncode", 0)

@@ -36,11 +36,11 @@ def _lock(agent):
 
 def codex_steer(agent, text: str, ticket, images: tuple) -> bool:
     """``AIAgent.steer`` under ``api_mode == "codex_app_server"``: buffered, sent by the sender."""
-    from agent.interrupt_control import _ic_lock, _set_steer_parts, _steer_parts
+    from agent.interrupt_control import SteerPart, _ic_lock, _set_steer_parts, _steer_parts
     with _ic_lock(agent, "_pending_redirect_lock"):
         if agent._interrupt_requested:
             return False
-    part = (ticket, text, images) if images else (ticket, text)
+    part = SteerPart(ticket, text, None, tuple(images or ()))
     with _lock(agent):
         _set_steer_parts(agent, _steer_parts(agent) + [part])
         if vars(agent).get("_codex_steer_live"):
@@ -82,9 +82,9 @@ def _send_buffer(agent, epoch: int) -> None:
                 return
             _set_steer_parts(agent, [])
             for part in parts:
-                if part[0] is not None:
-                    _steer_fates(agent)[part[0]] = True
-        text = "\n".join(part[1] for part in parts)
+                if part.ticket is not None:
+                    _steer_fates(agent)[part.ticket] = True
+        text = "\n".join(part.text for part in parts)
         images = [path for part in parts for path in _steer_part_images(part)]
         if _send(getattr(agent, "_codex_session", None), text, images):
             continue
@@ -94,7 +94,7 @@ def _send_buffer(agent, epoch: int) -> None:
                 logger.warning("codex turn/steer refused after its turn ended; %d steer(s) not replayed", len(parts))
                 return
             for part in parts:
-                _steer_fates(agent).pop(part[0], None)
+                _steer_fates(agent).pop(part.ticket, None)
             _set_steer_parts(agent, parts + _steer_parts(agent))
             agent._codex_steer_live = False
             agent._codex_steer_sender = None
@@ -147,8 +147,8 @@ def settle_codex_turn(agent, result):
         if not vars(agent).pop("_codex_steer_turn_ended", False) or not isinstance(result, dict):
             return result
         parts = _steer_parts(agent)
-        _set_steer_parts(agent, [part for part in parts if part[0] is not None])
-    leftover = "\n".join(part[1] for part in parts if part[0] is None)
+        _set_steer_parts(agent, [part for part in parts if part.ticket is not None])
+    leftover = "\n".join(part.text for part in parts if part.ticket is None)
     if leftover:
         result["pending_steer"] = "\n".join(filter(None, [result.get("pending_steer"), leftover]))
     return result

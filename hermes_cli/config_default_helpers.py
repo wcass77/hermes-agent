@@ -47,4 +47,5 @@ def security_defaults():
         # enabled (e.g. `elevenlabs`). False = require explicit pip install for everything beyond
         # the base set (restricted/audited/air-gapped environments).
         "allow_lazy_installs": True,
+        "require_https_downloads": False,  # True: PM refuses a plain-http npm mirror, even pinned
     }

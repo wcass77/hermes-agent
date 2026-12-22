@@ -13,7 +13,7 @@ def completion_source(runner, source, session_key):
     Standalone gateways intentionally use agent:main even for named launch profiles.
     Raw API keys have their own ownership proof and are left to that dispatcher.
     """
-    from gateway.run import _parse_session_key
+    from gateway.session import parse_session_key as _parse_session_key
     from hermes_cli.profiles import get_profile_dir, profile_exists
 
     route = _parse_session_key(session_key)
