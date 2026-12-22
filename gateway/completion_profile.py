@@ -30,12 +30,18 @@ def completion_source(runner, source, session_key):
         raise IdentityUnresolved('Completion route profile is unavailable')
     # An omitted default label is part of native admission's durable principal and
     # relay seals. Recover named runtimes without changing that historical spelling.
-    corrected = replace_source(source, profile=explicit or (profile if profile != 'default' else None))
+    label = explicit or (profile if profile != 'default' else None)
     # Never use the live source resolver's missing-profile fallback for a pinned completion.
     home = get_profile_dir(profile)
     registry = getattr(runner, 'session_authorities', None)
     if registry is not None and registry.for_home(home) is None:
         raise IdentityUnresolved('Completion route profile is not served')
+    if label == explicit and (identity is None or (identity.runtime_profile == profile
+                                                   and identity.runtime_home == home)):
+        # Already correct: keep the session's own object. Local admission (session_automation)
+        # requires the live session's source itself, not an equal copy.
+        return source
+    corrected = replace_source(source, profile=label)
     if identity is not None:
         corrected._identity = replace(identity, runtime_profile=profile, runtime_home=home)
     return corrected

@@ -1,4 +1,7 @@
 {
- "config": [],
+ "config": [
+  "secrets.onepassword.service_account_token_file",
+  "skills.allowed"
+ ],
  "slash_commands": []
 }

@@ -15,7 +15,6 @@ from __future__ import annotations
 
 import os
 import plistlib
-import shlex
 import sys
 from contextlib import contextmanager
 from contextvars import ContextVar
@@ -27,20 +26,6 @@ from xml.parsers.expat import ExpatError
 from hermes_cli.gateway_launcher_viability import refuse_unbootable_launcher_write
 from hermes_cli.gateway_service_writes import UNKNOWN_ACCOUNT, refuse_unknown_unit_account
 from hermes_cli.gateway_systemd_unit_text import account_ids, installed_unit_account
-
-
-def unit_uses_external_supervisor(unit_path: Path) -> bool:
-    """An explicitly external gateway unit belongs to its administrator, not the generator."""
-    text = unit_path.read_text(encoding="utf-8-sig").replace("\\\n", "")
-    for line in text.splitlines():
-        key, sep, value = line.strip().partition("=")
-        if sep and key == "ExecStart":
-            try:
-                if "--external-supervisor" in shlex.split(value):
-                    return True
-            except ValueError:
-                continue
-    return False
 
 
 def pinned_home(definition_path: Path) -> str | None:

@@ -17,11 +17,13 @@ def observe_hydration(home, outcome, report=None):
 
     sources = []
     for source in (report.sources if report is not None else ())[:32]:
-        name = source.name
+        # Diagnostics never fail a load: a report shape without these fields records "unknown".
+        name = getattr(source, "name", None)
         name = name if isinstance(name, str) and re.fullmatch(r"[a-z0-9_]{1,64}", name) else "invalid"
-        result = source.result
-        category = "success" if result.ok else (
-            result.error_kind.value if isinstance(result.error_kind, ErrorKind) else "unknown")
+        result = getattr(source, "result", None)
+        error_kind = getattr(result, "error_kind", None)
+        category = ("unknown" if result is None else "success" if getattr(result, "ok", False) else (
+            error_kind.value if isinstance(error_kind, ErrorKind) else "unknown"))
         sources.append({"source": name, "category": category})
     home_key = str(Path(home).resolve())
     event = {"home": home_key, "outcome": outcome if outcome in _OUTCOMES else "unknown", "sources": sources}

@@ -211,11 +211,13 @@ def test_save_on_an_older_gateway_falls_back_only_for_a_plain_json_save(tmp_path
     conn = _Conn({"session.export": GatewayRPCError("unknown_method", code=-32601),
                   "session.save": {"file": "/srv/gw/sessions/saved/hermes_conversation_x.json"}})
     cli = _save_cli(conn, tmp_path, monkeypatch)
-    for cmd in ("/save md", "/save json mine.json", "/save json redact"):
+    # Fork: saves are redacted by default, so a plain /save json is refused too; only an explicit
+    # unredacted save uses the older gateway's raw session.save.
+    for cmd in ("/save md", "/save json mine.json", "/save json redact", "/save json"):
         cli.save_conversation(cmd)
         assert "predates this CLI" in capsys.readouterr().out, cmd
-    assert [m for m, _ in conn.calls] == ["session.export"] * 3
-    cli.save_conversation("/save json")
+    assert [m for m, _ in conn.calls] == ["session.export"] * 4
+    cli.save_conversation("/save json --no-redact")
     assert conn.calls[-1] == ("session.save", {"session_id": "local-s"})
     assert "saved on the gateway host: /srv/gw/sessions/saved/hermes_conversation_x.json" in capsys.readouterr().out
     assert not any((tmp_path / "work").iterdir())

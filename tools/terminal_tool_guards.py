@@ -87,6 +87,10 @@ def _literal_quote_end(command: str, start: int) -> int | None:
     return None
 
 
+# Characters whose backslash escape changes shell parsing; any other escape is inert path text.
+_ESCAPABLE_META = frozenset("&;|<>()$`\"'\\#*?[]{}~=% \t\n!")
+
+
 def _strip_quotes(command: str) -> str:
     """Mask inert literals in shell order, after conservative heredoc masking.
 
@@ -102,6 +106,11 @@ def _strip_quotes(command: str) -> str:
     while cursor < len(command):
         char = command[cursor]
         if char == "\\":
+            if cursor + 1 < len(command) and command[cursor + 1] not in _ESCAPABLE_META:
+                # Not escaping shell syntax (e.g. a Windows path like C:\app\bin): leave it visible.
+                result.append(char)
+                cursor += 1
+                continue
             end = cursor + 2 if cursor + 1 < len(command) else None
         elif char in "'\"":
             end = _literal_quote_end(command, cursor)

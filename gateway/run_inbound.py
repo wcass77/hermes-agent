@@ -1969,7 +1969,8 @@ class GatewayInboundMixin(
         )
         enriched_parts = []
         for path in image_paths:
-            agent_path = to_agent_visible_cache_path(path)
+            # Fork: the path the agent's backend sees; host path where the cache is not mounted.
+            agent_path = to_agent_visible_cache_path(path) or path
             try:
                 logger.debug("Auto-analyzing user image: %s", path)
                 result = json.loads(await vision_analyze_tool(image_url=path, user_prompt=analysis_prompt))

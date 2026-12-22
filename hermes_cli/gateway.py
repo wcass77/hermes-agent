@@ -3115,6 +3115,23 @@ def _normalize_launchd_plist_for_comparison(text: str) -> str:
     return normalize_plist_path_for_comparison(text)
 
 
+def _unit_uses_external_supervisor(unit_path: Path) -> bool:
+    """Fork: an explicitly external gateway unit belongs to its administrator, not the generator.
+
+    Kept in this module, not ``gateway_service_owner``: a checkout moving mid-command can leave the
+    previous release's owner module loaded, and it would not have this name."""
+    text = unit_path.read_text(encoding="utf-8-sig").replace("\\\n", "")
+    for line in text.splitlines():
+        key, sep, value = line.strip().partition("=")
+        if sep and key == "ExecStart":
+            try:
+                if "--external-supervisor" in shlex.split(value):
+                    return True
+            except ValueError:
+                continue
+    return False
+
+
 def systemd_unit_is_current(system: bool = False) -> bool:
     # HERMES_HOME sync chokepoint (`sudo` strips it to /root/.hermes: refresh would rewrite a correct unit, status
     # warn forever). The adoption lasts until the caller's service operation ends (each systemd verb opens one).
@@ -3123,7 +3140,7 @@ def systemd_unit_is_current(system: bool = False) -> bool:
     account = resolved_unit_account(unit_path) if system else None  # (User= as written, uid)
     if not unit_path.exists() or (system and account is None):
         return False  # an installed account it cannot read or resolve here is not confirmed current
-    if gateway_service_owner.unit_uses_external_supervisor(unit_path):
+    if _unit_uses_external_supervisor(unit_path):
         return True  # fork: an administrator-owned unit is current by definition
     installed = unit_path.read_text(encoding="utf-8-sig")
     expected = generate_systemd_unit(system=system, run_as_user=account[0] if account else None)
@@ -3150,7 +3167,7 @@ def _retire_hermes_replace_dropin(system: bool = False) -> bool:
 def refresh_systemd_unit_if_needed(system: bool = False) -> bool:
     """Rewrite the installed systemd unit when the generated definition has changed."""
     unit_path = get_systemd_unit_path(system=system)
-    if not unit_path.exists() or gateway_service_owner.unit_uses_external_supervisor(unit_path):
+    if not unit_path.exists() or _unit_uses_external_supervisor(unit_path):
         return False
 
     # Every boot/start/restart lands here: never rewrite a unit pinning another home (checked before the adoption).

@@ -666,10 +666,10 @@ def _attach_vault_supervisor(env: dict, task_id: Optional[str], exact_target: bo
     return None
 
 
-def _record_driven_tab(env: dict, task_id: Optional[str], *, bound_by_report: bool = False) -> None:
+def _record_driven_tab(env: dict, task_id: Optional[str]) -> None:
     """Tell the task's vault supervisor which tab this exec's daemon drives, so a later
     ``browser_vault`` fill lands in that tab rather than the first one on the origin."""
-    if bound_by_report or not (env.get("BU_CDP_WS") or env.get("BU_CDP_URL")):
+    if not (env.get("BU_CDP_WS") or env.get("BU_CDP_URL")):
         return
     from browser.supervisor import SUPERVISOR_REGISTRY
     supervisor = SUPERVISOR_REGISTRY.get(task_id or "default")
@@ -1253,7 +1253,8 @@ def browser_exec(code: str, session: str = "", timeout_s: int = _DEFAULT_TIMEOUT
                     )
                 # Only a call that ran: the supervisor is this call's browser's. Fork: with exact-tab binding the
                 # target report already binds the supervisor, so the looser driven-tab hint is not recorded.
-                _record_driven_tab(env, task_id, bound_by_report=exact_target)
+                if not exact_target:
+                    _record_driven_tab(env, task_id)
         finally:
             release_driven_daemon(daemon)
             harness_lease.release(lease)

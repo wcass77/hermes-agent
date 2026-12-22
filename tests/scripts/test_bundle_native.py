@@ -832,7 +832,7 @@ def test_native_dispatch_child_environment(tmp_path, monkeypatch, cache_source, 
     before, run, homes = dict(os.environ), subprocess.run, []
     observed = tmp_path / "child.json"
 
-    def child(command, *, cwd, env, check):
+    def child(command, *, cwd, env, check, timeout=None):  # fork: helper commands are time-bounded
         assert command[command.index("-m") + 1] == "scripts.bundles.native"
         return run([sys.executable, "-c",
                     "import os,json,sys; from pathlib import Path; "

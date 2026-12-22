@@ -78,7 +78,12 @@ async def test_vision_retry(two_homes, monkeypatch, mode, kind):
     if not resolved and mode == 'session':
         assert location not in text and 'vision_analyze' not in text and 'unavailable in this sandbox' in text
     else:
-        assert 'vision_analyze' in text and f'image_url: {location}' in text
+        # Fork (run_inbound.py): the hint names the path the agent's backend sees where the cache is
+        # mounted or synced; vision_analyze maps it back (tools/image_source.py).
+        # Only the routed profile's own image cache is mapped; other host paths stay as they are.
+        base = {'persistent': '/root/.hermes', 'ssh': '~/.hermes'}.get(mode) if resolved else None
+        shown = f'{base}/{Path(location).relative_to(target).as_posix()}' if base else location
+        assert 'vision_analyze' in text and f'image_url: {shown}' in text
 
 
 @pytest.mark.asyncio

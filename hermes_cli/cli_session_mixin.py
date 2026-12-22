@@ -164,11 +164,12 @@ def _export_on_gateway(connection, session_id, fmt, filename, redact):
 
 def _save_on_older_gateway(connection, session_id, fmt, filename, redact):
     """An owner without ``session.export``: its ``session.save`` writes default-named, unredacted
-    JSON on the gateway host, so only a plain ``/save json`` may use it (as Desktop does)."""
+    JSON on the gateway host, so only an explicitly raw ``/save json --no-redact`` may use it (fork:
+    saves are redacted by default)."""
     from hermes_cli.gateway_client import GatewayClientError
     if redact or fmt != "json" or filename:
-        print("(._.) This gateway predates this CLI: only a plain /save json works until it restarts "
-              "(it saves on the gateway host).")
+        print("(._.) This gateway predates this CLI: only an unredacted /save json --no-redact works until "
+              "it restarts (it saves on the gateway host).")
         return
     try:
         saved = (connection.call("session.save", session_id=session_id) or {}).get("file")

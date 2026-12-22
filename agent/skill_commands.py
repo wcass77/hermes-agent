@@ -507,7 +507,7 @@ def scan_skill_commands() -> dict[str, dict[str, Any]]:
                     _register_skill_command(path, cached_profile[path_str], disabled, seen_names, commands,
                                             allowed=allowed)
                 else:
-                    parsed = _scan_skill_md(path, disabled, seen_names, commands, allowed=allowed)
+                    parsed = _scan_skill_md(path, disabled, seen_names, commands, allowed)
                     if cacheable:
                         new_profile_entries[path_str] = parsed
             except Exception:

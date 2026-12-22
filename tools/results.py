@@ -1058,8 +1058,15 @@ def maybe_persist_tool_result(content: str, tool_name: str, tool_use_id: str, en
     # Plugin results can spill before the first terminal/file call has brought up the sandbox.
     # Resolve the routed backend, not env=None alone, before advertising a recovery path.
     from terminal_backends.terminal_scope import terminal_env
+    from tools.terminal_tool import _docker_session_isolation_enabled  # health: allow PLC0415 -- terminal backends import tools.results
+
     sandbox_required = (terminal_env("TERMINAL_ENV") or "local").strip().lower() != "local"
-    if env is None and sandbox_required:
+    from terminal_backends.hosted_scope import current_sandbox_key
+
+    # Session-isolated Docker and hosted scopes keep upstream's rules below: with no routed or own
+    # sandbox, truncate inline rather than start one or write into one the result does not own.
+    if (env is None and sandbox_required and not _docker_session_isolation_enabled()
+            and not current_sandbox_key()):
         from terminal_backends.lifecycle import ensure_task_env
         env = ensure_task_env(task_id)
     # The size decision above stays on the raw inline result (that is what cost context); the file
@@ -1077,8 +1084,6 @@ def maybe_persist_tool_result(content: str, tool_name: str, tool_use_id: str, en
 
     if (hosted_path := _persist_hosted(persisted_content, tool_use_id, env)) is not None:
         return _persisted(hosted_path) if hosted_path else _inline_truncated(preview, tool_name, content)
-    from tools.terminal_tool import _docker_session_isolation_enabled  # health: allow PLC0415 -- terminal backends import tools.results
-
     if env is None and _docker_session_isolation_enabled():
         return _inline_truncated(preview, tool_name, content)
     # Always persist host-side first: cache/spillover is the single canonical home.

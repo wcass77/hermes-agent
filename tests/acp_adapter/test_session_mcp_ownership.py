@@ -101,11 +101,14 @@ def test_editor_mcp_change_requires_control_in_the_owning_profile(server_spec, a
     from gateway.session_contract import SessionActor, SessionRef
     from gateway.session_mutations import _mutate_session
     authority = owner()
+    # Fork: the shared owner() helper's profile_id is the profile home path (test_session_mcp_policy.py).
+    owned = authority.profile_id
+    actor_profile = owned if actor_profile == 'owned-profile' else actor_profile
     actor = SessionActor('viewer', actor_profile, frozenset(capabilities), 'viewer-transport')
     params = {'session_id': 'held', 'request_id': 'r', 'expected_revision': 0, 'expected_generation': 0,
               'operation': 'editor_mcp', 'payload': {'mcp_servers': [server_spec]}}
     with pytest.raises(AuthorityRefusal, match=reason):
-        asyncio.run(_mutate_session(authority, actor, SessionRef('owned-profile', 'held'), params))
+        asyncio.run(_mutate_session(authority, actor, SessionRef(owned, 'held'), params))
     assert not _editor_servers()  # refused before any discovery
 
 
