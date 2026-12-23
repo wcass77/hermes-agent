@@ -233,8 +233,9 @@ with open(sys.argv[1], 'rb') as held:
             assert (child.pid, str(sidecar) + " (deleted)") in holders
             child.communicate("x", timeout=10)
             assert child.returncode == 0
-            # Only this child: an unrelated live Hermes on the host may be reported as uninspectable.
-            assert not [h for h in state_holders.foreign_state_db_holders(db_path) if h[0] == child.pid]
+            # An unrelated live Hermes on the host may be reported as uninspectable; nothing else may remain.
+            after = state_holders.foreign_state_db_holders(db_path)
+            assert not [h for h in after if h[0] == child.pid or not h[1].startswith("uninspectable ")]
         finally:
             if child.poll() is None:
                 child.kill()
