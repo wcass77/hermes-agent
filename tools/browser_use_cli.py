@@ -399,8 +399,10 @@ def _timeout_message(timeout: float, exact_target: bool) -> str:
         return (f"browser-use exec timed out after {timeout}s. The daemon may still be working and the page "
                 "may have changed. Inspect the page before acting; do not repeat the action. Anything already "
                 "written to the workspace is preserved.")
-    return (f"browser-use exec timed out after {timeout}s. The daemon may still be working; retry "
-            f"with a larger timeout_s (max {_MAX_TIMEOUT_S}), or split the work into several calls that "
+    return (f"browser-use exec timed out after {timeout}s. Clicks, typing or submits may already have taken "
+            "effect, and the daemon may still be working. Check the page for confirmation; an unchanged page "
+            "does not prove failure. Do not repeat an action that could have a second effect while its outcome is unknown. For "
+            f"longer work use a larger timeout_s (max {_MAX_TIMEOUT_S}), or split it into several calls that "
             "append to workspace files — anything already written to the workspace is preserved.")
 
 

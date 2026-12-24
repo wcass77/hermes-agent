@@ -1,24 +1,5 @@
 """Profile-local tool filters for MCP servers supplied by an ACP client."""
 
-from acp.schema import McpServerHttp, McpServerSse, McpServerStdio
-
-
-def client_mcp_server_configs(servers: list[McpServerStdio | McpServerHttp | McpServerSse]) -> dict[str, dict]:
-    """Preserve client transports; pass only local include/exclude rules to MCP registration."""
-    filters = client_mcp_tool_filters()
-    configs = {}
-    for server in servers:
-        if isinstance(server, McpServerStdio):
-            config = {"command": server.command, "args": list(server.args),
-                      "env": {item.name: item.value for item in server.env}}
-        else:
-            config = {"url": server.url, "headers": {item.name: item.value for item in server.headers}}
-        if server.name in filters:
-            config["tools"] = filters[server.name]
-        configs[server.name] = config
-    return configs
-
-
 def client_mcp_tool_filters(home=None) -> dict[str, dict]:
     """Read policy from the owning profile, before editor names become session-specific."""
     from hermes_cli.config import load_config

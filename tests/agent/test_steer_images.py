@@ -418,11 +418,13 @@ def test_codex_turn_steer_transport_loss_is_a_refusal_only_before_the_write(sent
     (never replayed); a request that never reached the transport is a refusal (requeued)."""
     from agent.transports.codex_app_server import CodexAppServerTransportError
     exc = CodexAppServerTransportError(code=-32000, message="codex app-server transport lost")
-    exc.request_sent = sent
+    exc.post_dispatch = sent
     _late_steer_reads(exc, sent)
 
 
 def _late_steer_reads(exc, expected):
+    """The session raises an uncertain outcome (upstream v1.1.0); the fork's sender reads it as delivered."""
+    from agent.codex_steer import _send
     from tests.agent.transports.test_codex_app_server_session import FakeClient, make_session
     client = FakeClient()
 
@@ -435,12 +437,12 @@ def _late_steer_reads(exc, expected):
     client._request_handler = fail
     with session._active_turn_lock:
         session._active_turn_id = "turn-live-1"
-    assert session.request_steer("see this", images=["/x/a.png"]) is expected
+    assert _send(session, "see this", ["/x/a.png"]) is expected
 
 
 def test_the_client_marks_a_transport_loss_after_the_write_as_sent():
     """``CodexAppServerClient.request`` raises the same error type before and after the write; only the
-    post-write one carries ``request_sent``."""
+    post-write one carries ``post_dispatch``."""
     from agent.transports.codex_app_server import CodexAppServerClient, CodexAppServerTransportError
     client = object.__new__(CodexAppServerClient)
     client._next_id, client._pending, client._pending_lock = 1, {}, threading.Lock()
@@ -450,11 +452,11 @@ def test_the_client_marks_a_transport_loss_after_the_write_as_sent():
     client._send = write
     with pytest.raises(CodexAppServerTransportError) as lost:
         client.request("turn/steer", {}, timeout=1)
-    assert lost.value.request_sent is True
+    assert lost.value.post_dispatch is True
     client._send = lambda obj: (_ for _ in ()).throw(CodexAppServerTransportError(code=-32000, message="closed"))
     with pytest.raises(CodexAppServerTransportError) as unsent:
         client.request("turn/steer", {}, timeout=1)
-    assert unsent.value.request_sent is False
+    assert unsent.value.post_dispatch is False
 
 
 def test_codex_runtime_delivers_a_pre_start_steer_on_the_turn_turn_start_opened(monkeypatch):

@@ -9,7 +9,6 @@
 
 [files]
 # Fork-owned test files (absent from the upstream tag), run whole.
-tests/acp_adapter/test_client_mcp_filters.py
 tests/acp_adapter/test_gateway_client_mcp_filters.py
 tests/acp_adapter/test_model_labels.py
 tests/agent/test_onepassword_profile_bootstrap.py
@@ -29,6 +28,7 @@ tests/gateway/test_completion_profile_compatibility.py
 tests/gateway/test_discord_processing_reaction_scope.py
 tests/gateway/test_discord_stream_placeholder.py
 tests/gateway/test_profile_listener_boot_scope.py
+tests/gateway/test_vision_sandbox_path.py
 tests/gateway/test_watcher_fallback_phase.py
 tests/gateway/test_watcher_process_retirement.py
 tests/gateway/test_watcher_profile_progress.py
@@ -65,7 +65,6 @@ tests/gateway/test_mirror.py::TestEndedFallbackGuard::test_ended_newer_entry_doe
 tests/gateway/test_mirror.py::TestEndedFallbackGuard::test_unknown_session_keeps_legacy_fallback
 tests/gateway/test_mirror.py::TestEndedFallbackGuard::test_unreadable_state_keeps_legacy_fallback
 tests/gateway/test_stream_consumer.py::TestSendOrEditMediaStripping::test_initial_content_is_sent_then_replaced_by_streamed_text
-tests/gateway/test_vision_preprocess.py::test_enrich_message_with_vision_exposes_backend_visible_cache_path
 tests/hermes_cli/test_auth_codex_provider.py::test_resolve_codex_runtime_credentials_prefers_pool_over_legacy_singleton
 tests/hermes_cli/test_auth_codex_provider.py::test_resolve_seeds_and_returns_credential_pool_source_from_legacy_state
 tests/hermes_cli/test_auth_codex_provider.py::test_configured_pool_wins_without_touching_a_throttled_singleton
@@ -125,7 +124,6 @@ tests/gateway/test_bluebubbles_plugin.py
 tests/gateway/test_mirror.py
 tests/gateway/test_run_progress_topics.py
 tests/gateway/test_stream_consumer.py
-tests/gateway/test_vision_preprocess.py
 tests/hermes_cli/test_auth_codex_provider.py
 tests/hermes_cli/test_gateway_restart_loop.py
 tests/hermes_cli/test_gateway_service_owner.py

@@ -45,7 +45,7 @@ def codex_steer(agent, text: str, ticket, images: tuple, voice=None) -> bool:
         _set_steer_parts(agent, _steer_parts(agent) + [part])
         if vars(agent).get("_codex_steer_live"):
             _start_sender_locked(agent)
-    agent._turn_user_intervened = True
+    agent._turn_user_intervened = agent._turn_user_steered = True
     return True
 
 
@@ -71,7 +71,8 @@ def _start_sender_locked(agent) -> None:
 
 
 def _send_buffer(agent, epoch: int) -> None:
-    from agent.interrupt_control import _set_steer_parts, _steer_fates, _steer_part_images, _steer_parts
+    from agent.interrupt_control import (
+        _UNCONFIRMED, _set_steer_parts, _steer_fates, _steer_part_images, _steer_parts)
     while True:
         with _lock(agent):
             parts = _steer_parts(agent)
@@ -83,7 +84,7 @@ def _send_buffer(agent, epoch: int) -> None:
             _set_steer_parts(agent, [])
             for part in parts:
                 if part.ticket is not None:
-                    _steer_fates(agent)[part.ticket] = True
+                    _steer_fates(agent)[part.ticket] = _UNCONFIRMED
         text = "\n".join(part.text for part in parts)
         images = [path for part in parts for path in _steer_part_images(part)]
         if _send(getattr(agent, "_codex_session", None), text, images):
@@ -109,7 +110,11 @@ def _send(session, text: str, images) -> bool:
             from agent.steer_images import codex_steer_text
             return bool(session.request_steer(codex_steer_text(text, images), images=images))
         return bool(session.request_steer(text))
-    except Exception:
+    except Exception as exc:
+        from agent.transports.codex_app_server import CodexAppServerTransportError
+        if isinstance(exc, TimeoutError) or (isinstance(exc, CodexAppServerTransportError) and exc.post_dispatch):
+            logger.warning("Codex turn/steer unanswered after it was sent; treating it as delivered (never replayed)")
+            return True
         logger.warning("Codex app-server turn/steer failed", exc_info=True)
         return False
 

@@ -351,19 +351,17 @@ class CodexAppServerSession:
                 {"threadId": thread_id, "input": steer_input, "expectedTurnId": turn_id}, timeout=10,
             )
         except CodexAppServerTransportError as exc:
-            if not exc.request_sent:
-                logger.debug("turn/steer not sent: Codex transport unavailable", exc_info=True)
-                return False
-            # Written, then the transport died before the answer: codex may have taken it.
-            logger.warning("turn/steer answer lost with the transport; treating it as delivered (never replayed)")
-            return True
+            if exc.post_dispatch:
+                logger.debug("turn/steer transport lost after dispatch for active Codex turn", exc_info=True)
+                raise
+            logger.debug("turn/steer transport unavailable for active Codex turn", exc_info=True)
+            return False
         except CodexAppServerError:
             logger.debug("turn/steer rejected for active Codex turn", exc_info=True)
             return False
         except TimeoutError:
-            # Sent, answer late: codex may have taken it. Read as delivered, so it is never replayed.
-            logger.warning("turn/steer unanswered after 10s; treating it as delivered (never replayed)")
-            return True
+            logger.debug("turn/steer acknowledgement timed out for active Codex turn", exc_info=True)
+            raise
         accepted_turn_id = response.get("turnId") if isinstance(response, dict) else None
         return accepted_turn_id in {None, turn_id}
 

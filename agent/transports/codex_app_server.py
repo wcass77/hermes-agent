@@ -31,7 +31,6 @@ class CodexAppServerError(RuntimeError):
     code: int
     message: str
     data: Optional[Any] = None
-    request_sent: bool = False  # True once the request reached the transport (see ``request``)
 
     def __str__(self) -> str:  # pragma: no cover - trivial
         return f"codex app-server error {self.code}: {self.message}"
@@ -42,7 +41,10 @@ class CodexAppServerTransportError(CodexAppServerError):
 
     Distinct from server-reported errors so session boundaries can retire the
     session without swallowing unrelated ``RuntimeError`` programming defects.
+    ``post_dispatch`` is True when the request was already written before EOF/close.
     """
+
+    post_dispatch: bool = False
 
     def __str__(self) -> str:  # pragma: no cover - trivial
         return self.message
@@ -241,10 +243,11 @@ class CodexAppServerClient:
             raise TimeoutError(f"codex app-server method {method!r} timed out after {timeout}s")
         if "error" in msg:
             err = msg["error"]
-            cls = CodexAppServerTransportError if msg.get("transportLost") else CodexAppServerError
-            exc = cls(code=err.get("code", -1), message=err.get("message", ""), data=err.get("data"))
-            exc.request_sent = True  # written to codex before the answer (or the transport) was lost
-            raise exc
+            if msg.get("transportLost"):
+                exc = CodexAppServerTransportError(code=err.get("code", -1), message=err.get("message", ""), data=err.get("data"))
+                exc.post_dispatch = True
+                raise exc
+            raise CodexAppServerError(code=err.get("code", -1), message=err.get("message", ""), data=err.get("data"))
         return msg.get("result", {})
 
     def notify(self, method: str, params: Optional[dict] = None) -> None:
