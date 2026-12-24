@@ -43,3 +43,15 @@ def test_sanitized_memory_respects_character_limit():
         assert not (get_memory_dir() / "MEMORY.md").exists()
     finally:
         clear_vault_redaction_values()
+
+
+def test_batch_receipt_never_carries_sensitive_text_a_later_step_removed():
+    store = MemoryStore(memory_char_limit=5000)
+    store.load_from_disk()
+    assert store.add("memory", "useful ordinary note")["success"]
+    result = store.apply_batch("memory", [
+        {"action": "patch", "old_text": "ordinary", "content": FIXTURE},
+        {"action": "patch", "old_text": FIXTURE, "content": "plain"}])
+    assert result["success"], result
+    assert FIXTURE not in json.dumps(result)
+    assert "useful plain note" in (get_memory_dir() / "MEMORY.md").read_text()

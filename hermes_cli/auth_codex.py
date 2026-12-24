@@ -670,11 +670,16 @@ def resolve_codex_runtime_credentials(
     try:
         from agent.credential_pool import load_pool
         pool = None if read_only else load_pool("openai-codex")
-        entry = pool.select() if pool and pool.has_credentials() else None
+        entry = None
+        expected = _stripped(expected_access_token) if force_refresh else ""
+        if pool and pool.has_credentials():
+            # A forced refresh names the login the caller holds: rotate that row, never whichever one the
+            # selection strategy offers next. A login the pool does not hold belongs to the singleton below.
+            entry = pool.try_refresh_matching(api_key_hint=expected) if expected else pool.select()
         pool_token = _stripped(
             getattr(entry, "runtime_api_key", None) or getattr(entry, "access_token", ""))
         if pool_token:
-            if force_refresh:
+            if force_refresh and not expected:
                 refreshed = pool.try_refresh_matching(api_key_hint=pool_token)
                 pool_token = refreshed.runtime_api_key if refreshed is not None else ""
             if pool_token:

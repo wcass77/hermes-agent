@@ -564,6 +564,16 @@ def test_the_tui_answers_a_revoked_command_before_matching_a_longer_one(home):
     assert REASON in command_catalog()["retired"]["/back"]
 
 
+def test_a_revoked_skill_outside_the_allowlist_is_not_named(home):
+    from agent.skill_commands import revoked_command_notice, revoked_command_notices
+
+    _install(_bundle())
+    _revoke(home, LISTED)
+    assert revoked_command_notice("/helper")
+    (home / "config.yaml").write_text("skills:\n  allowed: [fine]\n")
+    assert revoked_command_notices() == {}
+
+
 @pytest.mark.parametrize("owner", ["quick command", "bundle"])
 def test_a_command_the_user_reuses_for_something_else_keeps_working(home, owner):
     from tui_gateway.command_discovery import command_catalog

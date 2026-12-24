@@ -219,7 +219,9 @@ def _missing_skill_label(identifier: str) -> str:
 
 def revoked_command_notices() -> dict[str, str]:
     """``{"/command": why it will not load}`` for every installed skill that was revoked, under its folder's
-    name and its declared one, unless a skill that is not revoked declares that name."""
+    name and its declared one, unless a skill that is not revoked declares that name. Fork: a skill outside
+    ``skills.allowed`` is not mentioned."""
+    from agent.skill_utils import get_allowed_skill_names
     from tools.skills_tool import _declared_skill_name, _skill_catalog, _skills_dir
     revoked = installed_notices(_skills_dir().parent)
     if not revoked:
@@ -227,8 +229,12 @@ def revoked_command_notices() -> dict[str, str]:
     live = {slugify_skill_name(str(row["name"]))
             for row in _skill_catalog(skip_disabled=True, include_hidden=True) if not row["revoked"]}
     notices: dict[str, str] = {}
+    allowed = get_allowed_skill_names()
     for path, notice in revoked.items():
-        for name in (path.name, _declared_skill_name(path / "SKILL.md")):
+        declared = _declared_skill_name(path / "SKILL.md")
+        if allowed is not None and str(declared or path.name) not in allowed:
+            continue
+        for name in (path.name, declared):
             if (slug := slugify_skill_name(str(name or ""))) and slug not in live:
                 notices.setdefault(f"/{slug}", notice)
     return notices
@@ -1153,6 +1159,7 @@ def build_auto_load_prompt(
     the disabled list and the ``<home>/skills`` lookup all resolve under that home, so a gateway build thread
     that lost the HERMES_HOME ContextVar cannot pin the launch profile's skills into another profile's prompt.
     """
+    from agent.skill_utils import is_skill_enabled
     from hermes_constants import reset_hermes_home_override, set_hermes_home_override
     if not can_read_skills():
         return "", [], []
@@ -1168,6 +1175,7 @@ def build_auto_load_prompt(
                           "Treat its instructions as active guidance for the duration of this session unless "
                           "the user overrides them.]"),
             task_id, disabled_names=_disabled_skill_names(), disabled_as_missing=True,
+            enabled=is_skill_enabled,  # fork: the loaded skill's own name must be allowed, not only its folder's
         )
         return "\n\n".join(prompt_parts), loaded_names, missing
     finally:

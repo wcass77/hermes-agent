@@ -119,6 +119,31 @@ def test_resolve_codex_runtime_credentials_prefers_pool_over_legacy_singleton(tm
 
 
 
+def test_forced_refresh_rotates_the_login_the_caller_named(tmp_path, monkeypatch):
+    """A round-robin pool offers another account next; the rejected login must still be the one refreshed."""
+    hermes_home = tmp_path / "hermes"
+    hermes_home.mkdir(parents=True, exist_ok=True)
+    (hermes_home / "config.yaml").write_text("credential_pool_strategies:\n  openai-codex: round_robin\n")
+    rows = [{"id": name, "label": name, "auth_type": "oauth", "priority": i, "source": "manual:device_code",
+             "access_token": f"{name}-token", "refresh_token": f"{name}-refresh"}
+            for i, name in enumerate(("clinical", "personal"))]
+    (hermes_home / "auth.json").write_text(json.dumps({"version": 1, "providers": {}, "credential_pool": {
+        "openai-codex": rows}}))
+    monkeypatch.setenv("HERMES_HOME", str(hermes_home))
+    spent = []
+
+    def rotate(access_token, refresh_token, **_kwargs):
+        spent.append(refresh_token)
+        return {"access_token": access_token + "-new", "refresh_token": refresh_token + "-new",
+                "last_refresh": "2026-12-24T00:00:00Z"}
+
+    monkeypatch.setattr("hermes_cli.auth.refresh_codex_oauth_pure", rotate)
+    for name in ("personal", "clinical"):
+        resolved = resolve_codex_runtime_credentials(force_refresh=True, expected_access_token=f"{name}-token")
+        assert resolved["api_key"] == f"{name}-token-new"
+    assert spent == ["personal-refresh", "clinical-refresh"]
+
+
 def test_save_codex_tokens_syncs_credential_pool(tmp_path, monkeypatch):
     """Re-auth must update the credential_pool device_code entry, not just providers.
 

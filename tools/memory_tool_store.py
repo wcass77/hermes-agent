@@ -526,15 +526,18 @@ class MemoryStore:
                               "then retry.", "drift", drift_backup=bak)
             self._set_entries(target, entries)
             _LAST_COMMITTED_SCOPE_VERSION.set(_entries_version(entries))
-            if entries != result[0]:
-                extra_fields = {**extra_fields, "redacted": True}
-                if "patched_entry_after" in extra_fields:
-                    extra_fields["patched_entry_after"] = redact_sensitive_text(
-                        extra_fields["patched_entry_after"], force=True, redact_url_credentials=True)
-                if "patched_entries_after" in extra_fields:
-                    extra_fields["patched_entries_after"] = {
-                        key: redact_sensitive_text(value, force=True, redact_url_credentials=True)
-                        for key, value in extra_fields["patched_entries_after"].items()}
+            # A batch can add sensitive text in one step and drop it in a later one, so its receipt is
+            # checked even when the final entries needed nothing.
+            def clean(value):
+                return value if value in old_entries else redact_sensitive_text(
+                    value, force=True, redact_url_credentials=True)
+            receipts = {}
+            for key in ("patched_entry_after", "patched_entries_after", "patched_entries", "replaced_entries",
+                        "removed_entries"):
+                if (value := extra_fields.get(key)) is not None:
+                    receipts[key] = {k: clean(v) for k, v in value.items()} if isinstance(value, dict) else clean(value)
+            if entries != result[0] or any(extra_fields[key] != value for key, value in receipts.items()):
+                extra_fields = {**extra_fields, **receipts, "redacted": True}
             return self._success_response(target, result[1], **extra_fields)
 
     def add(self, target: str, content: str) -> dict[str, Any]:
