@@ -1,5 +1,6 @@
 """Profile-local tool filters for MCP servers supplied by an ACP client."""
 
+
 def client_mcp_tool_filters(home=None) -> dict[str, dict]:
     """Read policy from the owning profile, before editor names become session-specific."""
     from hermes_cli.config import load_config
