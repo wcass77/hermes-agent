@@ -33,11 +33,11 @@ def ordinary_output_policy() -> str:
 
 def protect_file_output(text: str, *, secret_file: bool = False) -> str:
     """Preserve ordinary fixtures in fidelity mode, never classified credential sources."""
-    from agent.redact import redact_registered_vault_values, redact_sensitive_text
+    from agent.redact import _redact_exact_values, redact_sensitive_text
 
     fidelity = ordinary_output_policy() == "fidelity"
     if fidelity and not secret_file:
-        return redact_registered_vault_values(text)
+        return _redact_exact_values(text)
     return redact_sensitive_text(text, file_read=True, secret_file=secret_file, force=fidelity)
 
 
@@ -59,6 +59,6 @@ def terminal_fidelity(output: str, code_file: bool, force: bool) -> tuple[str | 
     if force or ordinary_output_policy() != "fidelity":
         return None, force
     if code_file:
-        from agent.redact import _redact_python_diagnostic_repr_fields, redact_registered_vault_values
-        return _redact_python_diagnostic_repr_fields(redact_registered_vault_values(output)), force
+        from agent.redact import _redact_exact_values, _redact_python_diagnostic_repr_fields
+        return _redact_python_diagnostic_repr_fields(_redact_exact_values(output)), force
     return None, True

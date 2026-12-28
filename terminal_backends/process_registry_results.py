@@ -153,16 +153,21 @@ def save_completed_result(session) -> None:
     from agent.output_policy import ordinary_output_policy
     from terminal_backends.process_registry import MAX_OUTPUT_CHARS, transform_process_output
 
+    fidelity = ordinary_output_policy() == "fidelity"
     with session._receipt_lock:
         with session._lock:
             record = {key: getattr(session, key) for key in _RESULT_FIELDS}
-            # Sealed with the forced rules in both policies: the log receipt below is cut at the same place.
-            record["output"] = raw_output_tail(session, MAX_OUTPUT_CHARS, secret_hider(session.command, force=True))
-        fidelity = ordinary_output_policy() == "fidelity"
-        output = record["output"]
+            diagnostic = raw_output_tail(session, MAX_OUTPUT_CHARS, secret_hider(session.command, force=True))
+            # The private recovery copy is cut by its own rules, so ordinary text at the cut survives.
+            output = raw_output_tail(session, MAX_OUTPUT_CHARS) if fidelity else diagnostic
+        same_cut = output == diagnostic
+
+        def transformed(text: str) -> str:
+            return transform_process_output(plain_output(session, text), command=record["command"], returncode=record["exit_code"],
+                                            task_id=record["owner_task_id"] or record["task_id"])
         if fidelity:
-            output = transform_process_output(plain_output(session, output), command=record["command"],
-                                              returncode=record["exit_code"], task_id=record["owner_task_id"] or record["task_id"])
+            output = transformed(output)
+            diagnostic = output if same_cut else transformed(diagnostic)
         # Live-output opt-out must not persist raw credentials in durable receipts.
         record["output"] = redact_terminal_output(output, record["command"], force=not fidelity)[-MAX_OUTPUT_CHARS:]
         record["command"] = redact_sensitive_text(record["command"], code_file=True, force=True)
@@ -178,7 +183,7 @@ def save_completed_result(session) -> None:
                                   {**record, "output_transformed": True}, mode=0o600)
                 _result_paths(recovery_dir)
                 record = {**record, "diagnostic_only": True,
-                          "output": redact_terminal_output(record["output"], session.command, force=True)}
+                          "output": redact_terminal_output(diagnostic, session.command, force=True)[-MAX_OUTPUT_CHARS:]}
             make_user_dir(directory, mode=0o700, parents=True, exist_ok=True)
             atomic_json_write(directory / f"{session.id}.json", record, mode=0o600)
             _result_paths()

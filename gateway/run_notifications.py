@@ -1789,8 +1789,11 @@ class GatewayNotificationsMixin(GatewayUpdateNotificationsMixin, GatewayNotifica
         from terminal_backends.process_registry import COMPLETION_OUTPUT_CHARS, transform_process_output
         from terminal_backends.process_registry_results import chat_hider, output_tail
         _command = getattr(session, "command", "") or ""
+        # Fork output policy: a model reinjection under ``fidelity`` is cut by the terminal rules alone.
+        from agent.output_policy import ordinary_output_policy
+        _fidelity = ordinary_output_policy() == "fidelity"
         _raw = output_tail(session, len(session.output_buffer),
-                           chat_hider(session, _redact_gateway_user_facing_secrets))
+                           None if _fidelity else chat_hider(session, _redact_gateway_user_facing_secrets))
         _raw = transform_process_output(_raw, command=_command, returncode=session.exit_code,
                                         task_id=getattr(session, "task_id", "") or "") if _raw else _raw
         _raw = redact_terminal_output(_raw, _command)
@@ -1798,8 +1801,7 @@ class GatewayNotificationsMixin(GatewayUpdateNotificationsMixin, GatewayNotifica
         # Fork output policy: under ``fidelity`` this event is model reinjection and keeps ordinary
         # output (vault values are still removed by redact_terminal_output above); human delivery
         # sanitizes separately (_redacted_output_tail / protect_background_notification).
-        from agent.output_policy import ordinary_output_policy
-        if ordinary_output_policy() != "fidelity":
+        if not _fidelity:
             _raw = _redact_gateway_user_facing_secrets(_raw)
         # Sized like the spawner asked: when the output IS the payload (a bot DM reply) the process
         # carries a larger completion_output_chars, same budget as the registry's completion (#115334).

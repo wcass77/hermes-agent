@@ -144,6 +144,30 @@ def test_forced_refresh_rotates_the_login_the_caller_named(tmp_path, monkeypatch
     assert spent == ["personal-refresh", "clinical-refresh"]
 
 
+def test_a_forced_refresh_without_a_named_login_rotates_it_once(tmp_path, monkeypatch):
+    """Selecting an expiring login refreshes it already; the forced refresh must not spend the new token too."""
+    import base64
+    import time
+    claims = base64.urlsafe_b64encode(json.dumps({"exp": int(time.time()) + 5}).encode()).decode().rstrip("=")
+    hermes_home = tmp_path / "hermes"
+    hermes_home.mkdir(parents=True, exist_ok=True)
+    (hermes_home / "auth.json").write_text(json.dumps({"version": 1, "providers": {}, "credential_pool": {
+        "openai-codex": [{"id": "only", "label": "only", "auth_type": "oauth", "priority": 0,
+                          "source": "manual:device_code", "access_token": f"e30.{claims}.x",
+                          "refresh_token": "first-refresh"}]}}))
+    monkeypatch.setenv("HERMES_HOME", str(hermes_home))
+    spent = []
+
+    def rotate(access_token, refresh_token, **_kwargs):
+        spent.append(refresh_token)
+        return {"access_token": f"rotated-{len(spent)}", "refresh_token": refresh_token + "-new",
+                "last_refresh": "2026-12-28T00:00:00Z"}
+
+    monkeypatch.setattr("hermes_cli.auth.refresh_codex_oauth_pure", rotate)
+    assert resolve_codex_runtime_credentials(force_refresh=True)["api_key"] == "rotated-1"
+    assert spent == ["first-refresh"]
+
+
 def test_save_codex_tokens_syncs_credential_pool(tmp_path, monkeypatch):
     """Re-auth must update the credential_pool device_code entry, not just providers.
 

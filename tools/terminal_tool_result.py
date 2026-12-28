@@ -235,6 +235,7 @@ def _redact_spill_file(path, total_chars, hide, after="", *, env=None,
     elif not to_agent_visible_cache_path(path, host_spill=True):
         return [("output_total_chars", total_chars), ("truncation_note",
                 "Output exceeded the capture window (head+tail shown). Full output unavailable in this sandbox.")], clean
+    saved = "Full output" if capture_complete else "An incomplete output capture"
     note = ("Output exceeded the capture window (head+tail shown). "
             f"{saved} saved to {path} (command produced {total_chars:,} chars). "
             "Search it with search_files or page it with read_file instead of re-running the command. "

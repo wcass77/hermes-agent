@@ -178,7 +178,35 @@ def test_guard_refuses_action_on_changed_tab(monkeypatch, hook):
     with pytest.raises(SystemExit):
         helpers.click_at_xy(1, 2)
     assert calls == []  # the click never reached the harness
-    assert hook.run() == {"pre": "B", "checked": True, "refused": "target_changed"}
+    assert hook.run() == {"pre": "B", "checked": False, "refused": "target_changed"}
+
+
+def test_a_caught_refusal_still_blocks_later_actions(monkeypatch, hook):
+    monkeypatch.setenv(shot.TARGET_EXPECTED_ENV, "A")
+    helpers, calls = _helpers(["B"])
+    shot.install_target_report(helpers)
+    for act in (lambda: helpers.click_at_xy(1, 2), lambda: helpers.js("1"), lambda: helpers.switch_tab("C")):
+        with pytest.raises(SystemExit):
+            act()
+    helpers.list_tabs()
+    assert calls == ["list_tabs"]
+    assert hook.run()["refused"] == "target_changed"
+
+
+def test_a_failed_selection_does_not_replace_the_check(monkeypatch, hook):
+    monkeypatch.setenv(shot.TARGET_EXPECTED_ENV, "A")
+    helpers, calls = _helpers(["B"])
+
+    def switch_tab(_target):
+        raise RuntimeError("no such tab")
+    switch_tab.__module__ = shot._HARNESS_MODULE
+    helpers.switch_tab = switch_tab
+    shot.install_target_report(helpers)
+    with pytest.raises(RuntimeError):
+        helpers.switch_tab("gone")
+    with pytest.raises(SystemExit):
+        helpers.click_at_xy(1, 2)
+    assert calls == []
 
 
 def test_guard_allows_inspection_then_explicit_selection(monkeypatch, hook):

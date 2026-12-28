@@ -133,3 +133,38 @@ def test_gateway_model_notifications_preserve_fixtures_and_human_delivery_saniti
     assert FIXTURE in coalesced and VAULT not in coalesced
     direct = GatewayRunner._redacted_output_tail(session, 1000)
     assert FIXTURE not in direct and VAULT not in direct
+
+
+def test_fidelity_still_hides_values_from_an_external_secret_source(fidelity_home, monkeypatch):
+    from agent import redact_secret_sources
+    from agent.output_policy import protect_file_output
+    from agent.redact import redact_terminal_output
+
+    value = "synthetic-external-source-value"
+    monkeypatch.setattr(redact_secret_sources, "_VALUES_BY_HOME", {"synthetic": True})
+    monkeypatch.setattr(redact_secret_sources, "secret_source_values", lambda _home: (value,))
+    text = f"{FIXTURE} {value}"
+    for shown in (protect_file_output(text), redact_terminal_output(text, "cat app.py"),
+                  redact_terminal_output(text, "python report.py")):
+        assert FIXTURE in shown and value not in shown
+
+
+def test_fidelity_keeps_ordinary_text_at_the_cut_in_recovery_and_model_notice(fidelity_home, monkeypatch):
+    """Only the diagnostic log copy may lose a credential-shaped fixture that straddles the cut."""
+    from gateway.run import GatewayRunner
+    from terminal_backends import process_registry as processes
+    from terminal_backends.process_registry_results import load_completed_results, save_completed_result
+
+    monkeypatch.setenv("HERMES_SESSION_ID", "policy-owner")
+    kept = FIXTURE[20:]
+    buffer = kept + " ordinary tail"
+    session = processes.ProcessSession(
+        id="proc_cut", command="python report.py", task_id="policy-owner", parent_session_id="policy-owner",
+        exited=True, exit_code=0, output_buffer=buffer)
+    session.output_dropped = "start " + FIXTURE[:20]
+    save_completed_result(session)
+    assert load_completed_results(session.id)[session.id].output_buffer == buffer
+    diagnostic = json.loads((fidelity_home / "logs" / "process-results" / "proc_cut.json").read_text())
+    assert kept not in diagnostic["output"] and diagnostic["output"].endswith("ordinary tail")
+    event = GatewayRunner._build_process_completion_event({}, session, session.id)
+    assert kept in event["output"]

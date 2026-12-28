@@ -317,20 +317,26 @@ def install_target_report(helpers: Any) -> None:
         def guarded(*args, **kwargs):
             if depth[0]:
                 return fn(*args, **kwargs)
+            selecting = False
             if not report["checked"]:
-                if name in _TAB_SELECT:
-                    report["checked"] = True
-                elif name not in _TAB_INSPECT:
-                    report["pre"] = attached()
-                    report["checked"] = True
-                    if report["pre"] != expected:
+                selecting = name in _TAB_SELECT
+                if name not in _TAB_INSPECT and ("refused" in report or not selecting):
+                    # A refusal holds for the whole call, also when the agent's code catches it: Hermes reads
+                    # the report as "nothing was done".
+                    if "refused" not in report:
+                        report["pre"] = attached()
+                    if "refused" in report or report["pre"] != expected:
                         report["refused"] = "target_changed"
                         raise TargetChanged("browser tab changed since the last verified call; no action taken")
+                    report["checked"] = True
             depth[0] += 1
             try:
-                return fn(*args, **kwargs)
+                result = fn(*args, **kwargs)
             finally:
                 depth[0] -= 1
+            if selecting:  # only a selection that worked replaces the check
+                report["checked"] = True
+            return result
         guarded.__name__ = getattr(fn, "__name__", name)
         guarded.__doc__ = getattr(fn, "__doc__", None)
         guarded.__wrapped__ = fn

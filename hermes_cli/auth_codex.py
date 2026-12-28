@@ -675,17 +675,15 @@ def resolve_codex_runtime_credentials(
         if pool and pool.has_credentials():
             # A forced refresh names the login the caller holds: rotate that row, never whichever one the
             # selection strategy offers next. A login the pool does not hold belongs to the singleton below.
-            entry = pool.try_refresh_matching(api_key_hint=expected) if expected else pool.select()
+            # Without a name the pool picks one itself: ``select`` would already refresh an expiring login, and the
+            # forced refresh would then rotate it a second time.
+            entry = pool.try_refresh_matching(api_key_hint=expected or None) if force_refresh else pool.select()
         pool_token = _stripped(
             getattr(entry, "runtime_api_key", None) or getattr(entry, "access_token", ""))
         if pool_token:
-            if force_refresh and not expected:
-                refreshed = pool.try_refresh_matching(api_key_hint=pool_token)
-                pool_token = refreshed.runtime_api_key if refreshed is not None else ""
-            if pool_token:
-                return _codex_runtime_result(
-                    pool_token, source="credential_pool", last_refresh=getattr(entry, "last_refresh", None),
-                    base_url=_codex_pool_route_base_url(getattr(entry, "base_url", None)))
+            return _codex_runtime_result(
+                pool_token, source="credential_pool", last_refresh=getattr(entry, "last_refresh", None),
+                base_url=_codex_pool_route_base_url(getattr(entry, "base_url", None)))
     except Exception:
         logger.debug("Codex credential-pool selection failed; trying legacy singleton", exc_info=True)
 
