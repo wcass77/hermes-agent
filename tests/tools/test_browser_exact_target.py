@@ -242,6 +242,18 @@ def test_install_guards_replaced_screenshot_helper(monkeypatch, hook):
         helpers.capture_screenshot()
 
 
+@pytest.mark.parametrize("name", ["page_list", "click_ref", "fill_ref"])
+def test_install_guards_ref_helpers(monkeypatch, hook, name):
+    """Upstream's page helpers are bound methods of a module of their own; they act on the tab like the rest."""
+    monkeypatch.setenv(shot.TARGET_EXPECTED_ENV, "A")
+    helpers, calls = _helpers(["B"])
+    shot.install(helpers)
+    with pytest.raises(SystemExit):
+        getattr(helpers, name)(*(["e1", "x"][:{"page_list": 0, "click_ref": 1, "fill_ref": 2}[name]]))
+    assert calls == []
+    assert hook.run()["refused"] == "target_changed"
+
+
 # ---------------------------------------------------------------- supervisor (carried from d05b5d48)
 
 def test_strict_origin_focus_does_not_search_neighbor_tabs():
