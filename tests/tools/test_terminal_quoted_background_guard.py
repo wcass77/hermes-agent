@@ -18,6 +18,13 @@ from tools.terminal_tool_guards import _foreground_background_guidance as guidan
     "printf '%s' 'Willy & Mady Cass' 2>&1",
     "printf '%s' 'Willy & Mady Cass' &>/tmp/guard-output",
     "printf '%s' 'literal $(sleep 10 &) and `nohup test`'",
+    # A substitution elsewhere must not expose literal arguments.
+    """export DER=$(mktemp -d)/x.json; family-logistics document archive --context 'Social Event & Fundraiser' """
+    """--description "Original SHA-256: $(sha256sum "$SRC" | cut -d' ' -f1)"; git status --short""",
+    """printf '%s' "Willy & Mady on $(date '+%F & %T') & after" """,
+    """printf '%s' "$(printf '%s' "$(printf '%s' 'a & b)')" 'c & d')" """,
+    """printf '%s' "$( (cd /tmp && pwd) 2>&1 )" 'in case of rain & snow' """,
+    """git commit -m "nohup & setsid notes $(date)" """,
 ])
 def test_literal_arguments_are_allowed(command):
     assert guidance(command) is None
@@ -36,6 +43,18 @@ def test_literal_arguments_are_allowed(command):
     r'''printf '%s' "unterminated \" & shell''',
     ": # a misleading quote ' \nsleep 10 &",
     "printf '%s' $'uncertain \\' & shell'",
+    """printf '%s' "$(date)" 'x & y' & echo done""",
+    """printf '%s' "$(nohup sleep 10)" """,
+    """printf '%s' "$(printf '%s' "$(sleep 10 & echo ready)")" """,
+    """printf '%s' "$( (true) ; sleep 10 & echo ready)" """,
+    # Text that ends a substitution early for a naive parenthesis count.
+    """printf '%s' "$(case x in x) sleep 10 & echo ready;; esac)" """,
+    """printf '%s' "$(echo ${x:-)}; sleep 10 & echo ready)" """,
+    """printf '%s' "$(echo "${x:-")"}"; sleep 10 & echo ready)" """,
+    """printf '%s' "$$(" & echo ")" """,
+    "cat <<EOF\nit's $(date)\nEOF\nsleep 10 & echo 'done'",
+    """printf '%s' "$(date" 'unterminated & shell'""",
+    "echo " + "$(" * 5000 + " 'x & y' " + ")" * 5000,
 ])
 def test_executable_or_ambiguous_backgrounding_stays_visible(command):
     assert guidance(command) is not None

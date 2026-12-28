@@ -73,22 +73,79 @@ _INLINE_BACKGROUND_AMP_RE = re.compile(r"\s&\s")
 _TRAILING_BACKGROUND_AMP_RE = re.compile(r"\s&\s*(?:#.*)?$")
 
 
-def _literal_quote_end(command: str, start: int) -> int | None:
-    """End of an inert quote span; executable or unfinished spans stay visible."""
-    quote = command[start]
+# Characters whose backslash escape changes shell parsing; any other escape is inert path text.
+_ESCAPABLE_META = frozenset("&;|<>()$`\"'\\#*?[]{}~=% \t\n!")
+# Nesting past this keeps the whole command visible instead of recursing further.
+_MAX_SUBSTITUTION_DEPTH = 20
+# `${name}` is plain; any other `${...}` may hold quotes or parentheses with rules of their own.
+# `$$` is the PID, so the parenthesis in `$$(` opens no substitution.
+_COMPLEX_EXPANSION_RE = re.compile(r"\$\{(?!\w+\})|\$\$")
+
+
+def _blank(text: str) -> str:
+    """Placeholder for a literal: keeps token boundaries and newlines, creates no keywords."""
+    return "".join("\n" if c == "\n" else "_" for c in text)
+
+
+def _mask_substitution(command: str, start: int, depth: int) -> tuple[str, int] | None:
+    """``(masked, end)`` for the `$(...)` at *start*: its commands stay visible, literals inside do not."""
+    inner = _mask_shell(command, start + 2, depth + 1) if depth < _MAX_SUBSTITUTION_DEPTH else None
+    # A `case` arm's `)` would end the substitution early.
+    if inner is None or re.search(r"\bcase\b", inner[0]):
+        return None
+    return f"$({inner[0]})", inner[1] + 1
+
+
+def _mask_double_quotes(command: str, start: int, depth: int) -> tuple[str, int] | None:
+    """``(masked, end)`` for the double-quoted span at *start*; a `$(...)` in it is still code."""
+    result = ["_"]
     cursor = start + 1
-    while cursor < len(command):
-        char = command[cursor]
-        if char == quote:
-            return cursor + 1
-        if quote == '"' and (char == "`" or command.startswith("$(", cursor)):
-            return None
-        cursor += 2 if quote == '"' and char == "\\" else 1
+    while cursor < len(command) and command[cursor] != "`":
+        if command[cursor] == '"':
+            return "".join(result) + "_", cursor + 1
+        if command.startswith("$(", cursor):
+            span = _mask_substitution(command, cursor, depth)
+            if span is None:
+                return None
+            masked, end = span
+        else:
+            end = cursor + (2 if command[cursor] == "\\" else 1)
+            masked = _blank(command[cursor:end])
+        result.append(masked)
+        cursor = end
     return None
 
 
-# Characters whose backslash escape changes shell parsing; any other escape is inert path text.
-_ESCAPABLE_META = frozenset("&;|<>()$`\"'\\#*?[]{}~=% \t\n!")
+def _mask_shell(command: str, cursor: int, depth: int) -> tuple[str, int] | None:
+    """Mask literals from *cursor* to the end of the command, or (``depth`` > 0) to the `)` that
+    closes the current substitution. None when the text is ambiguous or unfinished."""
+    result = []
+    parens = 0
+    while cursor < len(command):
+        char = command[cursor]
+        span = None
+        if char == "\\":
+            if cursor + 1 < len(command):
+                # Not escaping shell syntax (e.g. a Windows path like C:\app\bin): leave it visible.
+                escapes = command[cursor + 1] in _ESCAPABLE_META
+                span = (_blank(command[cursor:cursor + 2]), cursor + 2) if escapes else (char, cursor + 1)
+        elif char == "'":
+            end = command.find("'", cursor + 1) + 1
+            span = (_blank(command[cursor:end]), end) if end else None
+        elif char == '"':
+            span = _mask_double_quotes(command, cursor, depth)
+        elif command.startswith("$(", cursor):
+            span = _mask_substitution(command, cursor, depth)
+        elif char not in "`#" and not command.startswith("$'", cursor):
+            parens += (char == "(") - (char == ")")
+            if depth and parens < 0:
+                return "".join(result), cursor
+            span = char, cursor + 1
+        if span is None:
+            return None
+        result.append(span[0])
+        cursor = span[1]
+    return None if depth else ("".join(result), cursor)
 
 
 def _strip_quotes(command: str) -> str:
@@ -96,36 +153,20 @@ def _strip_quotes(command: str) -> str:
 
     Independent quote regexes pair an apostrophe inside double quotes with a
     later single quote, exposing literal '&' data. Walk spans left to right
-    instead. Unsupported syntax keeps the entire command visible: substitutions
-    and backticks execute shell code, and comments/ANSI quotes need their own
-    lexical rules. Never partially mask an ambiguous command.
+    instead, descending into `$(...)` so its commands stay visible while the
+    literals in and around it do not. Unsupported syntax keeps the entire command
+    visible: backticks, comments and ANSI quotes need their own lexical rules, as
+    do heredocs and complex `${...}` next to a substitution. Never partially mask
+    an ambiguous command.
     """
     command = strip_inert_heredoc_bodies(command)
-    result = []
-    cursor = 0
-    while cursor < len(command):
-        char = command[cursor]
-        if char == "\\":
-            if cursor + 1 < len(command) and command[cursor + 1] not in _ESCAPABLE_META:
-                # Not escaping shell syntax (e.g. a Windows path like C:\app\bin): leave it visible.
-                result.append(char)
-                cursor += 1
-                continue
-            end = cursor + 2 if cursor + 1 < len(command) else None
-        elif char in "'\"":
-            end = _literal_quote_end(command, cursor)
-        elif char in "`#" or command.startswith(("$(", "$'"), cursor):
-            return command
-        else:
-            result.append(char)
-            cursor += 1
-            continue
-        if end is None:
-            return command
-        # Preserve token boundaries and newlines without creating new keywords.
-        result.append("".join("\n" if c == "\n" else "_" for c in command[cursor:end]))
-        cursor = end
-    return "".join(result)
+    span = _mask_shell(command, 0, 0)
+    if span is None:
+        return command
+    masked = span[0]
+    if "$(" in masked and ("<<" in masked or _COMPLEX_EXPANSION_RE.search(command)):
+        return command
+    return masked
 
 
 _LONG_LIVED_FOREGROUND_PATTERNS = tuple(re.compile(p, re.IGNORECASE) for p in (
