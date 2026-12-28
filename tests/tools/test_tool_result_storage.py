@@ -12,6 +12,7 @@ from tools.results import (
     DEFAULT_PREVIEW_SIZE_CHARS,
     BudgetConfig,
     DEFAULT_BUDGET,
+    _content_named,
 )
 from tools.results import (
     PERSISTED_OUTPUT_TAG,
@@ -1049,7 +1050,8 @@ def test_first_remote_result_initializes_sandbox_before_advertising_path(monkeyp
         path = extract_persisted_path(result)
         assert path is not None
         assert path.startswith("/root/.hermes/cache/spillover/" if mounted else "/tmp/hermes-results/")
-        assert (get_spillover_dir() / "first.txt").read_text() == content
+        saved = get_spillover_dir() / _content_named("first.txt", content)
+        assert saved.read_text() == content and path.endswith("/" + saved.name)
         if not mounted:
             assert [call.kwargs["stdin_data"] for call in env.execute.call_args_list
                     if "stdin_data" in call.kwargs] == [content]
@@ -1078,6 +1080,6 @@ def test_lazy_spill_skips_small_and_local_results_and_handles_startup_failure(mo
             if size < DEFAULT_BUDGET.resolve_threshold("plugin_context"):
                 assert result == content
             else:
-                assert extract_persisted_path(result) == str(get_spillover_dir() / "first.txt")
+                assert extract_persisted_path(result) == str(get_spillover_dir() / _content_named("first.txt", content))
     finally:
         reset_terminal_scope(token)

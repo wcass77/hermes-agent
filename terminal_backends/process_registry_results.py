@@ -150,7 +150,7 @@ def save_completed_result(session) -> None:
     if session.sandbox_key:
         return
     from agent.redact import redact_sensitive_text, redact_terminal_output  # health: allow PLC0415 -- as on main: not loaded with this module
-    from agent.output_policy import ordinary_output_policy
+    from agent.output_policy import ordinary_output_policy  # health: allow PLC0415 -- fork policy, read per call
     from terminal_backends.process_registry import MAX_OUTPUT_CHARS, transform_process_output
 
     fidelity = ordinary_output_policy() == "fidelity"
