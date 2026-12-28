@@ -8,7 +8,7 @@ from agent.model_metadata import (
     get_model_context_length,
     has_codex_context_variant,
 )
-from agent.native_compaction import native_compaction_context_management
+from agent.compaction.native_compaction import native_compaction_context_management
 
 CODEX = "https://chatgpt.com/backend-api/codex"
 

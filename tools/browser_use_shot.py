@@ -12,6 +12,7 @@ from __future__ import annotations
 
 import base64
 import hashlib
+import importlib.util
 import io
 import json
 import logging
@@ -24,6 +25,7 @@ from typing import Any, Callable, Optional
 PNG_DEADLINE_S = 10.0
 JPEG_DEADLINE_S = 60.0
 _HARNESS_MODULE = "browser_harness.helpers"
+_PAGE_MODULE = "hermes_browser_use_page"
 _log = logging.getLogger("hermes_browser_use_shot")
 
 
@@ -264,6 +266,7 @@ def install(helpers: Any, activate: str = ACTIVATE_NEVER) -> None:
                                                              activate_hidden=check)
     if activate != ACTIVATE_NEVER and _is_harness_helper(helpers.new_tab):
         helpers.new_tab = make_new_tab(helpers.new_tab, helpers.cdp, activate=check)
+    _page_helpers().install(helpers)
     if os.environ.get(TARGET_REPORT_ENV):  # last, so it guards the replacements above too
         install_target_report(helpers)
 
@@ -336,9 +339,21 @@ def install_target_report(helpers: Any) -> None:
     import inspect
     for name in dir(helpers):
         fn = getattr(helpers, name)
-        if (not name.startswith("_") and inspect.isfunction(fn)
-                and getattr(fn, "__module__", "") in (_HARNESS_MODULE, __name__)):
+        # The ref helpers (``page_list``, ``click_ref``, ``fill_ref``) are bound methods of their own module.
+        if (not name.startswith("_") and inspect.isroutine(fn)
+                and getattr(fn, "__module__", "") in (_HARNESS_MODULE, __name__, _PAGE_MODULE)):
             setattr(helpers, name, guard(name, fn))
+
+
+def _page_helpers() -> Any:
+    """``browser_use_page.py`` beside this file, by path: the harness interpreter cannot import ``tools``."""
+    path = os.path.join(os.path.dirname(os.path.abspath(__file__)), "browser_use_page.py")
+    spec = importlib.util.spec_from_file_location(_PAGE_MODULE, path)
+    if spec is None or spec.loader is None:
+        raise ImportError(f"cannot load the page helpers from {path}")
+    module = importlib.util.module_from_spec(spec)
+    spec.loader.exec_module(module)
+    return module
 
 
 _HARNESS_MODULE_ARGS = ["-m", "browser_harness.run"]
