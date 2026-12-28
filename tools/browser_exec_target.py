@@ -39,6 +39,9 @@ CHANGED_MESSAGE = ("The browser tab changed since the last call (another session
                    "code ran. Inspect with list_tabs()/current_tab(), then select the intended tab explicitly "
                    "with switch_tab(...) or new_tab(...).")
 
+SELECTION_FAILED_MESSAGE = ("The browser tab changed since the last call and selecting another one failed. Credential "
+                            "fills stay disabled until switch_tab(...) or new_tab(...) succeeds.")
+
 
 def enabled() -> bool:
     try:
@@ -136,6 +139,11 @@ def _reconcile(st, task, route_key, report, supervisor) -> dict[str, Any]:
     target = report.get("post")
     if not isinstance(target, str) or not target:
         return _unverified(st, task, route_key, UNCERTAIN_MESSAGE)
+    if report.get("selection_failed") and not report.get("checked") and target != st["expected"]:
+        # The call wanted another tab and got none: the tab it was left on is nobody's choice.
+        st["reconcile"] = "changed"
+        task["route"] = route_key
+        return {"target_warning": SELECTION_FAILED_MESSAGE, "target_verified": False}
     if supervisor is None:
         return _unverified(st, task, route_key,
                            "The browser supervisor is unavailable; credential fills stay disabled.")

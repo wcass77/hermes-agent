@@ -678,6 +678,8 @@ def resolve_codex_runtime_credentials(
             # Without a name the pool picks one itself: ``select`` would already refresh an expiring login, and the
             # forced refresh would then rotate it a second time.
             entry = pool.try_refresh_matching(api_key_hint=expected or None) if force_refresh else pool.select()
+            if entry is None and force_refresh and not expected:
+                entry = pool.select()  # that login is benched now; another one may still work
         pool_token = _stripped(
             getattr(entry, "runtime_api_key", None) or getattr(entry, "access_token", ""))
         if pool_token:

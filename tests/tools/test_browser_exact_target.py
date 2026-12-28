@@ -209,6 +209,36 @@ def test_a_failed_selection_does_not_replace_the_check(monkeypatch, hook):
     assert calls == []
 
 
+def test_a_failed_selection_alone_keeps_credential_fills_closed(monkeypatch, hook):
+    sup = FakeSupervisor()
+    target.install_admission(sup, "t")
+    _call({"post": "A"}, sup)
+    assert sup._secret_admission()
+    monkeypatch.setenv(shot.TARGET_EXPECTED_ENV, "A")
+    attached = ["B"]
+    helpers, _calls = _helpers(attached)
+    real = helpers.switch_tab
+
+    def switch_tab(wanted):
+        if wanted == "gone":
+            raise RuntimeError("no such tab")
+        return real(wanted)
+    switch_tab.__module__ = shot._HARNESS_MODULE
+    helpers.switch_tab = switch_tab
+    shot.install_target_report(helpers)
+    with pytest.raises(RuntimeError):
+        helpers.switch_tab("gone")
+    failed = hook.run()
+    _env, fields = _call(failed, sup)
+    assert fields["target_verified"] is False
+    assert sup.bound == "A" and not sup._secret_admission()
+    # The next call, or a second try in the same one, opens them again once a selection works.
+    helpers.switch_tab("C")
+    hook.report.unlink()
+    assert _call(hook.run(), sup)[1] == {}
+    assert sup.bound == "C" and sup._secret_admission()
+
+
 def test_guard_allows_inspection_then_explicit_selection(monkeypatch, hook):
     monkeypatch.setenv(shot.TARGET_EXPECTED_ENV, "A")
     attached = ["B"]

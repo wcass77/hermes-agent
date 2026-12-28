@@ -168,6 +168,25 @@ def test_a_forced_refresh_without_a_named_login_rotates_it_once(tmp_path, monkey
     assert spent == ["first-refresh"]
 
 
+def test_a_failed_forced_refresh_moves_on_to_a_working_login(tmp_path, monkeypatch):
+    hermes_home = tmp_path / "hermes"
+    hermes_home.mkdir(parents=True, exist_ok=True)
+    rows = [{"id": name, "label": name, "auth_type": "oauth", "priority": i, "source": "manual:device_code",
+             "access_token": f"{name}-token", "refresh_token": f"{name}-refresh"} for i, name in enumerate(("bad", "good"))]
+    (hermes_home / "auth.json").write_text(json.dumps({"version": 1, "providers": {}, "credential_pool": {
+        "openai-codex": rows}}))
+    monkeypatch.setenv("HERMES_HOME", str(hermes_home))
+    spent = []
+
+    def rotate(access_token, refresh_token, **_kwargs):
+        spent.append(refresh_token)
+        raise AuthError("synthetic outage", provider="openai-codex", code="codex_refresh_failed")
+
+    monkeypatch.setattr("hermes_cli.auth.refresh_codex_oauth_pure", rotate)
+    assert resolve_codex_runtime_credentials(force_refresh=True)["api_key"] == "good-token"
+    assert spent == ["bad-refresh"]
+
+
 def test_save_codex_tokens_syncs_credential_pool(tmp_path, monkeypatch):
     """Re-auth must update the credential_pool device_code entry, not just providers.
 

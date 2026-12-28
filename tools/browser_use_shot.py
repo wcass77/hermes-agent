@@ -332,6 +332,10 @@ def install_target_report(helpers: Any) -> None:
             depth[0] += 1
             try:
                 result = fn(*args, **kwargs)
+            except BaseException:
+                if selecting:
+                    report["selection_failed"] = True
+                raise
             finally:
                 depth[0] -= 1
             if selecting:  # only a selection that worked replaces the check
