@@ -27,6 +27,7 @@ tests/gateway/test_completion_profile_claim_refund.py
 tests/gateway/test_completion_profile_compatibility.py
 tests/gateway/test_discord_processing_reaction_scope.py
 tests/gateway/test_discord_stream_placeholder.py
+tests/gateway/test_heartbeat_active_count.py
 tests/gateway/test_profile_listener_boot_scope.py
 tests/gateway/test_vision_sandbox_path.py
 tests/gateway/test_watcher_fallback_phase.py
