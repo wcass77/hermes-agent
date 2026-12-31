@@ -4061,6 +4061,17 @@ def _drain_restart_safe_cron_deliveries(adapters, loop, runner=None) -> None:
             cron_scheduler.drain_delivery_queue(profile_adapters, loop)
 
 
+def _housekeeping_runtime_heartbeat(runner, loop) -> None:
+    """Stamp the status file, then recount in-flight work on the gateway loop that owns it.
+
+    Scheduled, API and deferred work ends without a chat-turn boundary, the only other place the count is
+    published, so a count written while it ran stayed above zero behind a fresh ``updated_at``. The stamp
+    itself stays on this thread: a wedged loop must not look like a dead housekeeping thread."""
+    _write_runtime_status_quiet()
+    if runner is not None and loop is not None and not loop.is_closed():
+        loop.call_soon_threadsafe(runner._persist_active_agents)
+
+
 def _start_gateway_housekeeping(
     stop_event: threading.Event, adapters=None, loop=None, interval: int = 60, cron_provider=None, runner=None,
     cron_thread=None,
@@ -4079,7 +4090,7 @@ def _start_gateway_housekeeping(
         # ``hermes gateway status`` / ``/api/status`` warn when it ages past 2x ``interval`` with the
         # PID alive — the thread (or a chore blocked on the loop) wedged (#113372). Runs first so a
         # wedged chore stops the NEXT stamp instead of a slow one delaying this tick's.
-        (1, "Runtime heartbeat", _write_runtime_status_quiet)]
+        (1, "Runtime heartbeat", lambda: _housekeeping_runtime_heartbeat(runner, loop))]
     if adapters is not None or runner is not None:
         # Restart-safe cron workers run outside the gateway cgroup and queue their final send for
         # whichever gateway is live; drained here (not the scheduler tick) so external providers get it too.
