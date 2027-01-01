@@ -146,10 +146,11 @@ def test_acp_session_targets_pairs_only_acp_receipts_with_the_target_they_name(b
     # (``source='local'`` with ``created_source='acp'``), and open legacy ``local`` rows with no
     # ``created_source`` holding a receipt. The receipt's own policy source still decides, a relabelled
     # legacy row that ended is no candidate, and a candidate without a receipt is skipped (#180415).
+    # A target that already ended is not listed: there is nothing left to end.
     store_a = backend.open(scope_a)
     epoch = begin(store_a)
     rows = {"s-acp": ("acp", "acp"), "s-refreshed": ("acp", "acp"), "s-legacy": ("acp", None),
-            "s-closed": ("acp", None), "s-policy": ("local", "acp"), "s-cli": ("cli", "cli")}
+            "s-closed": ("acp", None), "s-ended": ("acp", "acp"), "s-policy": ("local", "acp"), "s-cli": ("cli", "cli")}
     for n, (sid, (source, created)) in enumerate(rows.items()):
         binding = make_binding(sid, route=f"route-acp-{n}", request_id=f"req-acp-{n}", policy={"source": source},
                                created_source=created)
@@ -158,6 +159,7 @@ def test_acp_session_targets_pairs_only_acp_receipts_with_the_target_they_name(b
     for sid in ("s-refreshed", "s-legacy", "s-closed"):
         store_a.routing.record_session_peer(sid, source="local", session_key=f"route-{sid}")
     store_a.sessions.end(SessionId("s-closed"), "acp_disconnect")
+    store_a.sessions.end(SessionId("s-ended"), "acp_disconnect")
     store_a.sessions.create(NewSession(session_id=SessionId("s-acp-noreceipt"), source="acp"))
     assert sorted(store_a.bindings.acp_session_targets()) == [
         ("s-acp", "s-acp"), ("s-legacy", "s-legacy"), ("s-refreshed", "s-refreshed")]

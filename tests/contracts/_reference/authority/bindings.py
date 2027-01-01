@@ -365,7 +365,7 @@ class InMemorySessionBindingRepository(ApiBindingVerbs, LineageWriteVerbs):
         for sid, row in sessions.items():
             if candidate(sid, row):
                 target = _acp_target(meta[_RECEIPT_PREFIX + sid])
-                if target is not None:
+                if target is not None and target in sessions and sessions[target].get("ended_at") is None:
                     found.append((SessionId(sid), SessionId(target)))
         return found
 

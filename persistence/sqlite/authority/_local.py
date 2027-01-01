@@ -428,9 +428,15 @@ def local_session_ids(holder):
 # ``created_source`` existed says nothing either way, so an OPEN one holding a receipt is a candidate too
 # and closed legacy history is never read). The receipt's own policy and ``entry.session_id`` then decide,
 # so every other surface's receipt blob is never read or parsed (#180415).
+# Only a target still open is listed: ending an ended one is a no-op, and nearly every ACP session ever created
+# is ended. ``i`` answers from the index alone (the separate ``m`` join keeps it covering), so an ended session
+# costs no receipt blob and no write transaction.
 _ACP_RECEIPT_TARGETS_SQL = (
-    f"SELECT m.key, {local_policy_target_expr('m.value')} FROM sessions s JOIN state_meta m "
-    "ON m.key = ? || s.id "
+    f"SELECT m.key, {local_policy_target_expr('m.value')} FROM sessions s "
+    "CROSS JOIN state_meta i INDEXED BY idx_state_meta_local_policy_target "
+    f"ON i.key = ? || s.id AND i.key GLOB {LOCAL_POLICY_GLOB_LITERAL} "
+    f"CROSS JOIN sessions t ON t.id = {local_policy_target_expr('i.value')} AND t.ended_at IS NULL "
+    "CROSS JOIN state_meta m ON m.key = i.key "
     "WHERE (CASE WHEN json_valid(m.value) THEN json_extract(m.value, '$.policy.source') END) = 'acp' "
     "AND (CASE WHEN json_valid(m.value) THEN json_type(m.value, '$.entry.session_id') END) = 'text' "
     "AND (s.source = 'acp' OR (s.source = 'local' AND (s.created_source = 'acp' OR ("
@@ -439,8 +445,8 @@ _ACP_RECEIPT_TARGETS_SQL = (
 
 
 def acp_receipt_targets(holder):
-    """``(logical_id, target_id)`` of every ACP policy receipt, in one read: a receipt another source
-    turned out to hold, an undecodable one and one naming no text target are skipped."""
+    """``(logical_id, target_id)`` of every ACP policy receipt whose target is open, in one read: a receipt
+    another source turned out to hold, an undecodable one and one naming no text target are skipped."""
     from ..conversation._store.local import POLICY_PREFIX
     with holder._read_ctx() as conn:
         rows = conn.execute(_ACP_RECEIPT_TARGETS_SQL, (POLICY_PREFIX, POLICY_PREFIX)).fetchall()

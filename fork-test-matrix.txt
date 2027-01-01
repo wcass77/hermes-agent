@@ -57,6 +57,15 @@ tests/tools/test_terminal_spill_publication.py
 [nodes]
 # Tests the fork added or changed inside upstream test files. Check with
 # scripts/fork_matrix_audit.py --tag <tag> after every upstream merge.
+# ACP stop sweep: upstream #180971 (backport) plus the fork's open-target filter. Retire the backport entries
+# when a release contains #180971; keep the already_ended and target-pairs tests while the filter is fork-only.
+tests/acp_adapter/test_gateway_acp_session_end.py::test_an_acp_receipt_without_a_target_ends_nothing_instead_of_raising
+tests/acp_adapter/test_gateway_acp_session_end.py::test_gateway_stop_opens_no_write_for_acp_sessions_that_already_ended
+tests/acp_adapter/test_gateway_acp_session_end.py::test_gateway_stop_sweeps_acp_sessions_off_the_loop_reading_only_acp_receipts
+tests/acp_adapter/test_gateway_acp_session_end.py::test_last_viewer_or_shutdown_ends_only_idle_acp_sessions
+tests/contracts/authority/test_binding_lineage_contract.py::test_acp_session_targets_follow_the_receipts_target
+tests/contracts/authority/test_bindings_contract.py::test_acp_session_targets_pairs_only_acp_receipts_with_the_target_they_name
+tests/gateway/test_handoff_local_receipt.py::test_acp_stop_preserves_a_chat_handed_off_during_the_sweep
 tests/agent/test_image_routing.py::TestBuildNativeContentParts::test_cache_hint_uses_active_backend_without_changing_pixels
 tests/gateway/test_bluebubbles_plugin.py::TestBlueBubblesLinkPreviewAttachments::test_url_with_preview_payloads_is_plain_text
 tests/gateway/test_bluebubbles_plugin.py::TestBlueBubblesLinkPreviewAttachments::test_preview_payload_dropped_beside_real_photo
@@ -118,6 +127,10 @@ tests/scripts/test_bundle_native.py::test_native_dispatch_child_environment
 [upstream-pass]
 # Upstream test files the matrix does not run whole. The upstream regression pass must run
 # them in full: they hold the fork's [nodes] tests or fork-adapted upstream tests.
+tests/acp_adapter/test_gateway_acp_session_end.py
+tests/contracts/authority/test_binding_lineage_contract.py
+tests/contracts/authority/test_bindings_contract.py
+tests/gateway/test_handoff_local_receipt.py
 tests/acp_adapter/test_session_mcp_policy.py
 tests/agent/test_astra_oauth_native_compaction.py
 tests/agent/test_image_routing.py

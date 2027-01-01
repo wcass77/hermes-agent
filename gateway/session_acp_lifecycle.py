@@ -78,7 +78,7 @@ async def reopen_if_reattached(authority, session_id, ended):
 def end_idle_acp_sessions(authority):
     """Gateway shutdown: every ACP session nobody is viewing, attached this run or not.
 
-    One store read: each ACP receipt with the target it names (``acp_session_targets``), so no receipt is
+    One store read: each ACP receipt with the open target it names (``acp_session_targets``), so no receipt is
     read per session and the receipts of every other surface are never parsed."""
     targets = authority_persistence(authority).bindings.acp_session_targets()
     return sum(end_idle_acp_session(authority, sid, target_id=target) for sid, target in targets)

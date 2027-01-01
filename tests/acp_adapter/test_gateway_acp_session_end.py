@@ -237,3 +237,52 @@ async def test_gateway_stop_sweeps_acp_sessions_off_the_loop_reading_only_acp_re
         assert per_session == [], 'no receipt read per session'
     finally:
         store.close_all_db_handles()
+
+
+@pytest.mark.asyncio
+async def test_gateway_stop_opens_no_write_for_acp_sessions_that_already_ended(tmp_path, monkeypatch):
+    """A provider probe leaves one ended, empty ACP session each time; thousands of them made the stop outlast
+    its watchdog. The sweep writes once per session still open. An ended owner whose ``/new`` segment is open
+    is still swept through the target its receipt names."""
+    from gateway import run
+    from gateway.config import GatewayConfig
+    from gateway.run_runtime import settle_gateway_runtime
+    from gateway.session import SessionStore
+    from gateway.session_authority import initialize_session_authority
+    from gateway.session_controls import AuthorityConnection
+    from gateway.session_local import create_local_session
+    from persistence.sqlite.authority import _local
+
+    monkeypatch.setattr(run, '_load_gateway_config', lambda: {'platform_toolsets': {'acp': []}})
+    store = SessionStore(tmp_path / 'sessions', GatewayConfig())
+    runner = SimpleNamespace(session_store=store, _session_db=store.persistence, adapters={}, _draining=False,
+                             _cached_agent_for=lambda route: None)
+    runner._adapter_for_source = lambda source: runner.adapters.get(source.platform)
+    authority = await initialize_session_authority(runner, profile_id='fixture', instance_id='owner')
+    db = authority.persistence
+    owner = AuthorityConnection(authority, object(), {'user_id': 'human', 'profile_id': 'fixture'}).actor
+    refs = {rid: create_local_session(authority, owner, {'request_id': rid, 'source': 'acp', 'cwd': str(tmp_path),
+                                                         'model': 'frozen', 'toolsets': []})
+            for rid in ('probe-0', 'probe-1', 'probe-2', 'open', 'renewed')}
+    rows = {rid: db.bindings.receipt(ref.session_id).entry['session_id'] for rid, ref in refs.items()}
+    for n in range(3):
+        db.sessions.end(rows[f'probe-{n}'], 'acp_disconnect')
+    entry = {**db.bindings.receipt(refs['renewed'].session_id).entry, 'session_id': 'renewed-segment'}
+    db.bindings.reset_target(epoch=authority.epoch, parent_session_id=rows['renewed'], entry=entry)
+    assert session_row(db, rows['renewed'])['ended_at'] is not None
+    before = {n: session_row(db, rows[f'probe-{n}'])['ended_at'] for n in range(3)}
+    real_end, written = _local.end_idle_local_session, []
+
+    def watching_end(holder, **kwargs):
+        written.append(kwargs['target_id'])
+        return real_end(holder, **kwargs)
+
+    monkeypatch.setattr(_local, 'end_idle_local_session', watching_end)
+    try:
+        await settle_gateway_runtime(runner)
+        assert sorted(written) == sorted([rows['open'], 'renewed-segment']), 'ended sessions open no write'
+        for target in (rows['open'], 'renewed-segment'):
+            assert session_row(db, target)['end_reason'] == 'acp_disconnect', target
+        assert {n: session_row(db, rows[f'probe-{n}'])['ended_at'] for n in range(3)} == before
+    finally:
+        store.close_all_db_handles()
